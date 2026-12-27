@@ -85,6 +85,8 @@ body.rot{transform:translateX(var(--h)) rotate(90deg)}
 #cam{top:4px;left:4px;bottom:auto}#speed{top:10px;left:56px;bottom:auto}
 #lamp{right:104px}
 #menu{padding:calc(12px + var(--st,0px)) calc(16px + var(--sr,0px)) calc(12px + var(--sb,0px)) calc(16px + var(--sl,0px))}
+/* мигание значков поворотников и аварийки */
+#ctl button.on.dim{color:#fff;opacity:.3;filter:none}
 </style>
 </head>
 <body>
@@ -200,18 +202,17 @@ const EX=[
   if(st.crossed&&px<530&&blink==='left')add(5,'off','Поворотник не выключен за 10 м');
   if(px<530||(st.crossed&&px<615&&blink!=='left'))done();
  }},
-{name:'Пешеходный переход',spawn:[600,80,We],mark:[515,68],hint:'Дождитесь зелёного, остановитесь перед линией у «зебры» на 3 с, затем проезжайте.',
+{name:'Пешеходный переход',spawn:[600,80,We],mark:[515,68],hint:'Остановитесь перед линией у «зебры» на 3 с, затем проезжайте.',
  tick(){const f=bumper(),px=f.x*S+OX;if(px>600||f.y>Y(100))return;
-  st.in=(st.in||0)+DT;light=st.in<4?'red':'green';
   stopAndWait((px-515)/S,25,'Заехали на переход без остановки');
   if(px<465)done();
  }},
-{name:'Подъём и спуск',spawn:[470,80,We],mark:[378,68],hint:'Задний бампер должен пройти белую линию, передний не дальше СТОП на горке. Ждите 3 с и тронитесь без отката (поможет ручник).',
- tick(){const px=bumper().x*S+OX,tail=back().x*S+OX;if(px>430||car.y>Y(100))return;
+{name:'Подъём и спуск',spawn:[470,80,We],mark:[307,68],hint:'Остановитесь на горке перед линией СТОП, не дальше 2 м от неё. Ждите 3 с и тронитесь без отката (поможет ручник).',
+ tick(){const px=bumper().x*S+OX;if(px>430||car.y>Y(100))return;
   if(!st.go){
-   if(stopped()&&px>=307&&px<420){st.wait=(st.wait||0)+DT;st.bad=tail>378;st.from=Math.min(st.from??car.x,car.x);
+   if(stopped()&&px>=307&&px<420){st.wait=(st.wait||0)+DT;st.bad=px>327;st.from=Math.min(st.from??car.x,car.x);
      if(st.wait>=3&&!st.ok){st.ok=true;say('✔ Можно трогаться',1)}}
-   else if(st.wait>0.5&&car.v>0.3){if(st.bad)add(25,'fix','Не пересекли линию фиксации');if(!st.ok)add(25,'early','Тронулись раньше 3 с');st.go=true}
+   else if(st.wait>0.5&&car.v>0.3){if(st.bad)add(25,'fix','Остановились далеко от линии СТОП');if(!st.ok)add(25,'early','Тронулись раньше 3 с');st.go=true}
    else if(!stopped()&&car.v>0)st.wait=Math.max(0,(st.wait||0)-DT*3);
    if(px<307&&st.from===undefined){add(25,'line','Пересекли СТОП без остановки');st.go=true}
    if(st.ok&&!st.go){st.after=(st.after||0)+DT;if(st.after>30)add(25,'late','Не тронулись за 30 с')}
@@ -225,13 +226,13 @@ const EX=[
   if(!st.on)return;limit(120,15);
   if(back().x>X(325)&&car.y<Y(245))done();
  }},
-{name:'Регулируемый перекрёсток',spawn:[463,230,So],mark:[464,295],hint:'У перекрёстка: на красный стойте перед СТОП. Поверните НАПРАВО (на запад) с поворотником.',
+{name:'Регулируемый перекрёсток',spawn:[463,230,So],mark:[464,295],hint:'У перекрёстка: на красный и жёлтый стойте перед СТОП, езжайте на зелёный. Поверните НАПРАВО (на запад) с поворотником.',
  tick(){const f=bumper(),px=f.x*S+OX,py=f.y*S+OY;
   if(!st.on&&px>440&&px<500&&py>230&&py<295&&Math.sin(car.a)>0.7){st.on=true;st.t=0}
   if(!st.on)return;
-  light=st.t<8?'red':'green';
-  if(!st.cross&&py>295){st.cross=true;if(light==='red')add(100,'red','Проезд на красный')}
-  if(!st.cross&&light==='green'){if(st.t>28)add(20,'g20','Стояли на зелёный больше 20 с');if(st.t>38)add(30,'g30','Больше 30 с на зелёный')}
+  light=st.t<7?'red':st.t<9?'yellow':'green';
+  if(!st.cross&&py>295){st.cross=true;if(light!=='green')add(100,'red','Проезд на запрещающий сигнал')}
+  if(!st.cross&&light==='green'){if(st.t>29)add(20,'g20','Стояли на зелёный больше 20 с');if(st.t>39)add(30,'g30','Больше 30 с на зелёный')}
   if(st.cross&&!st.sig&&Math.cos(car.a)<-0.35){st.sig=true;if(blink!=='right')add(5,'bl','Поворот без поворотника')}
   if(st.cross&&car.x<X(420))done();
   else if(st.cross&&(car.x>X(520)||car.y>Y(440))){add(100,'dir','Не в ту сторону: нужно направо');done()}
@@ -265,10 +266,10 @@ const EX=[
   if(stopped()&&[w[1],w[3]].every(p=>within(p,538,249,655,264))&&!st.ok){st.ok=true;say('✔ Припарковано, выезжайте',1)}
   if(px>(st.ok?675:720)&&w.every(p=>p.y<Y(238))){if(!st.ok)add(20,'fixm','Правые колёса не на линии фиксации');done()}
  }},
-{name:'Финиш',spawn:[730,213,E],mark:[832,213],hint:'Включите правый поворотник, пересеките линию ФИНИШ и остановитесь за ней.',
+{name:'Финиш',spawn:[730,213,E],mark:[832,213],hint:'Включите правый поворотник, и пересеките линию ФИНИШ.',
  tick(){const px=bumper().x*S+OX;if(car.y>Y(240))return;
   if(!st.cross&&px>832&&Math.cos(car.a)>0.7){st.cross=true;if(blink!=='right')add(5,'bl','Нет правого поворотника до финиша')}
-  if(st.cross&&stopped()&&back().x>X(832))done();
+  if(st.cross)done();
  }}];
 
 /* ---------- Озвучка ---------- */
@@ -322,7 +323,7 @@ function done(){
 function end(){
   hush();run=false;input.gas=input.brake=false;
   const list=pen.length?pen.map(p=>'<p>−'+p[0]+' · '+p[1]+'</p>').join(''):'<p>Без ошибок 👍</p>';
-  const head=total>=100?'Игра окончена: набрано '+total+' штрафных баллов':mode==='exam'?(total<100?'Экзамен сдан! 🎉':'Экзамен не сдан'):EX[i].name+(pen.length?': есть ошибки':': выполнено');
+  const head=total>=100?'Игра окончена: набрано '+total+' штрафных баллов':i===EX.length-1&&st.cross?'Вы успешно сдали! 🎉':mode==='exam'?'Экзамен не сдан':EX[i].name+(pen.length?': есть ошибки':': выполнено');
   const n=i,m=mode,btns=[['Ещё раз',()=>go(m,m==='exam'?0:n)]];
   if(total<100&&m==='train'&&n<EX.length-1)btns.push(['Следующее',()=>go(m,n+1)]);
   btns.push(['В меню',menu]);
@@ -496,7 +497,7 @@ function buildStatic(){
   for(const [x1,x2,y1,y2] of [[-.3,W+.3,-.3,-.1],[-.3,W+.3,H+.1,H+.3],[-.3,-.1,0,H],[W+.1,W+.3,0,H]])block(world,x1,x2,0,.4,y1,y2,'#d5d8dd');
   // линии старта, финиша, стоп-линии
   ln(630,44,630,94,'#ffffff',.35);ln(515,44,515,94,'#ffffff',.3);ln(832,187,832,235,'#ffffff',.35);
-  ln(378,44,378,94,'#ffffff',.25);ln(307,42,307,94,'#ff4040',.3);
+  ln(307,42,307,94,'#ffffff',.3);
   ln(450,295,478,295,'#ffffff',.3);ln(413,362,413,385,'#ffffff',.3);ln(542,335,542,358,'#ffffff',.3);ln(476,421,501,421,'#ffffff',.3);ln(22,551,68,551,'#ffffff',.35);
   // разметка дорог
   ln(515,68,630,68);ln(515,93,855,93);ln(505,185,855,185);
@@ -514,7 +515,7 @@ function buildStatic(){
   for(let x=503;x<815;x+=30){ln(x,120,x+20,100);ln(x+20,100,x+38,118);ln(x+38,118,x+18,139);ln(x+18,139,x,120)}
   // знаки
   for(const t of [
-    ['start',634,34,We],['limit',670,34,We],['ped',526,34,We],['up',440,34,We],['stop',300,34,We],['down',210,34,We],
+    ['start',634,34,We],['limit',670,34,We],['ped',526,34,We],['up',440,34,We],['stop',307,34,We],['down',210,34,We],
     ['turns',150,329,E],['light',443,262,So],['right',443,232,So],
     ['rail',15,510,So],['stop',15,551,So],['cross',15,580,So],['danger',230,678,E],
     ['park',613,392,So],['park',522,237,E],['finish',832,243,E],
@@ -545,7 +546,7 @@ function matrix(eye,to,asp,zoom){
   for(let c=0;c<4;c++)for(let r=0;r<4;r++)m.push(P[r].reduce((s,_,k)=>s+P[r][k]*v[k][c],0));
   return new Float32Array(m);
 }
-const LIGHTS=[[525,36],[440,292]];
+const LIGHTS=[[440,292]];
 function draw(){
   const r={width:gv.offsetWidth,height:gv.offsetHeight},q=Math.min(2,devicePixelRatio||1);
   if(gv.width!==Math.round(r.width*q)||gv.height!==Math.round(r.height*q)){gv.width=Math.round(r.width*q);gv.height=Math.round(r.height*q)}
@@ -553,10 +554,10 @@ function draw(){
   $('lamp').classList.toggle('hidden',!(car&&alarm));
   if(!car)return;
   V=[];
-  LIGHTS.forEach(([px,py],k)=>{const x=X(px),y=Y(py),lit=mode!=='free'&&i===(k?4:1)?light:null;
-    block(world,x-.08,x+.08,0,2.2,y-.08,y+.08,'#777777');block(world,x-.3,x+.3,2.2,3.4,y-.3,y+.3,'#111111');
+  LIGHTS.forEach(([px,py],k)=>{const x=X(px),y=Y(py),lit=mode!=='free'&&i===4?light:null;
+    block(world,x-.08,x+.08,0,2.2,y-.08,y+.08,'#777777');block(world,x-.3,x+.3,2.2,3.75,y-.3,y+.3,'#111111');
     // огни на всех четырёх сторонах
-    for(const [c,h,on] of [['#ff3030',2.85,lit==='red'],['#30ff60',2.35,lit==='green']]){const col=on?c:'#333333';
+    for(const [c,h,on] of [['#ff3030',3.3,lit==='red'],['#ffd000',2.83,lit==='yellow'],['#30ff60',2.36,lit==='green']]){const col=on?c:'#333333';
       block(world,x-.15,x+.15,h,h+.3,y-.34,y+.34,col);block(world,x-.34,x+.34,h,h+.3,y-.15,y+.15,col)}});
   if(mode!=='free'){const [px,py]=EX[i].mark,x=X(px),y=Y(py),h=4+Math.sin(clock*4)*.3;
     block(world,x-.45,x+.45,h,h+.9,y-.45,y+.45,'#ffd23f');block(world,x-.18,x+.18,h-.8,h,y-.18,y+.18,'#ffd23f')}
@@ -728,8 +729,16 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(keys.delete(codeOf(e)))applyKeys()});
 addEventListener('blur',()=>{keys.clear();applyKeys()});
 
+// значки мигают вместе с лампочками; при аварийке — все три
+function flashIcons(){
+  const dim=Date.now()%700>=400;
+  for(const id of ['left','right','haz']){
+    const on=!!blink&&(blink===id||blink==='haz');
+    $(id).classList.toggle('on',on);$(id).classList.toggle('dim',on&&dim);
+  }
+}
 let last=performance.now(),acc=0;
-(function loop(now){acc+=Math.min(.1,((now||last)-last)/1000);last=now||last;while(acc>=DT){step();acc-=DT}draw();turnWheel();sound();requestAnimationFrame(loop)})(last);
+(function loop(now){acc+=Math.min(.1,((now||last)-last)/1000);last=now||last;while(acc>=DT){step();acc-=DT}draw();turnWheel();flashIcons();sound();requestAnimationFrame(loop)})(last);
 menu();
 </script>
 </body>
