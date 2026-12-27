@@ -273,8 +273,9 @@ function spawn(s){car={x:X(s[0]),y:Y(s[1]),a:s[2],v:0,gear:1,belt:car?car.belt:f
   blink=null;input.gas=input.brake=input.hand=false;input.steer=0;onGrass=false}
 function go(m,n){mode=m;total=0;pen=[];car=null;spawn(EX[n].spawn);begin(n);run=true;$('menu').classList.add('hidden');$('msg').innerHTML=''}
 function add(p,key,text){
-  if(mode==='free'||used.has(key))return;used.add(key);total+=p;pen.push([p,EX[i].name+': '+text]);say('+'+p+' · '+text);ui();
+  if(!run||mode==='free'||used.has(key))return;used.add(key);total+=p;pen.push([p,EX[i].name+': '+text]);say('+'+p+' · '+text);ui();
   if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('heavy');
+  if(total>=100)end(); // 100 штрафных баллов — игра окончена
 }
 function say(t,good){if(good){beep(660,.12,'sine',.2);beep(990,.2,'sine',.2,.12)}else{beep(220,.18,'square',.15);beep(165,.3,'square',.15,.16)}const d=document.createElement('div'),b=document.createElement('br');d.textContent=t;if(good)d.style.background='#1e8449ee';$('msg').append(d,b);setTimeout(()=>{d.remove();b.remove()},3000)}
 function ui(){$('score').textContent=mode==='free'?'':'Штраф: '+total;
@@ -289,9 +290,9 @@ function done(){
 function end(){
   run=false;input.gas=input.brake=false;
   const list=pen.length?pen.map(p=>'<p>−'+p[0]+' · '+p[1]+'</p>').join(''):'<p>Без ошибок 👍</p>';
-  const head=mode==='exam'?(total<100?'Экзамен сдан! 🎉':'Экзамен не сдан'):EX[i].name+(pen.length?': есть ошибки':': выполнено');
+  const head=total>=100?'Игра окончена: набрано '+total+' штрафных баллов':mode==='exam'?(total<100?'Экзамен сдан! 🎉':'Экзамен не сдан'):EX[i].name+(pen.length?': есть ошибки':': выполнено');
   const n=i,m=mode,btns=[['Ещё раз',()=>go(m,m==='exam'?0:n)]];
-  if(m==='train'&&n<EX.length-1)btns.push(['Следующее',()=>go(m,n+1)]);
+  if(total<100&&m==='train'&&n<EX.length-1)btns.push(['Следующее',()=>go(m,n+1)]);
   btns.push(['В меню',menu]);
   show('<h1>'+head+'</h1>'+list+'<p>Штрафных баллов: '+total+' (проходной максимум 99)</p>',btns);
 }
