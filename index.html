@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Автодром</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#15181d;color:#fff;font:14px system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:var(--tg-viewport-stable-height,100dvh)}
+#top{padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-weight:600}
+#hint{padding:0 10px 6px;color:#ffd75e;min-height:40px;font-size:13px}
+#view{flex:1;min-height:0;position:relative}
+canvas{display:block}
+#c{width:100%;height:100%;touch-action:none}
+#map{position:absolute;right:6px;bottom:6px;width:30%;max-width:150px;aspect-ratio:18/28;max-height:48%;background:#000a;border-radius:8px}
+#cam{position:absolute;left:6px;bottom:6px;flex:none;padding:8px 10px;background:#000a}
+#speed{position:absolute;left:8px;bottom:48px;font-weight:700;text-shadow:0 0 4px #000}
+#lamp{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;background:#f22;box-shadow:0 0 24px #f22}
+#msg{position:absolute;left:8px;right:8px;top:8px;pointer-events:none;text-align:center}
+#msg div{display:inline-block;background:#c0392bee;border-radius:8px;padding:5px 10px;margin:2px}
+#ctl{padding:6px 8px calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px}
+.row{display:flex;gap:6px}
+button{flex:1;border:0;border-radius:10px;background:#2b313b;color:#fff;padding:10px 4px;font:600 14px system-ui;touch-action:none}
+button.on{background:#e6a817;color:#000}
+#gas{background:#1e8449}#brake{background:#a93226}
+#gas,#brake{padding:18px 4px}
+#gas.on,#brake.on{filter:brightness(1.4)}
+#wheel{width:100%;touch-action:none;height:36px}
+#menu{position:fixed;inset:0;background:#15181d;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+#menu button{flex:none;touch-action:auto;text-align:left;padding:12px}
+#menu h1{font-size:22px}#menu p{color:#aab;line-height:1.4}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="top"><span id="title"></span><span id="score"></span></div>
+ <div id="hint"></div>
+ <div id="view"><canvas id="c"></canvas><canvas id="map"></canvas><button id="cam">🎥 Из салона</button><div id="speed"></div><div id="lamp" class="hidden"></div><div id="msg"></div></div>
+ <div id="ctl">
+  <div class="row"><button id="left">⬅ Поворот</button><button id="haz">⚠ Аварийка</button><button id="right">Поворот ➡</button></div>
+  <div class="row"><button id="belt">Ремень</button><button id="gear">Передача: D</button><button id="hand">Ручник</button><button id="exit">Меню</button></div>
+  <input id="wheel" type="range" min="-100" max="100" value="0" aria-label="Руль">
+  <div class="row"><button id="brake">ТОРМОЗ</button><button id="center">Руль прямо</button><button id="gas">ГАЗ</button></div>
+ </div>
+</div>
+<div id="menu"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();if(tg.disableVerticalSwipes)try{tg.disableVerticalSwipes()}catch(e){}}
+
+// Все размеры в метрах. Поле 18 x 28, ось y вниз, «вверх» = -90°
+const W=18,H=28,UP=-Math.PI/2,WB=2.6,REAR=0.8,FRONT=3.4,HW=0.9,TRACK=0.78;
+const line=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
+const sides=(a,b,y1=0,y2=H)=>[line(a,y1,a,y2),line(b,y1,b,y2)];
+const done=y=>car.y<y;               // уехали вверх за отметку
+const front=()=>car.y-FRONT, tail=()=>car.y+REAR;   // при движении прямо вверх
+const stopped=()=>Math.abs(car.v)<0.05;
+
+// Остановка перед стоп-линией с выдержкой 3 с
+function stopAndWait(stopY,pen,label){
+  if(stopped()&&front()>=stopY&&front()<stopY+2){st.wait+=DT;if(st.wait>=3&&!st.ok){st.ok=true;say('✔ 3 секунды выдержаны, поезжайте',1)}}
+  else if(!stopped()){
+    if(!st.ok&&st.wait>0.2&&front()<stopY+2){add(25,'early','Тронулись раньше 3 с');st.ok=true}
+    st.wait=0;
+  }
+  if(front()<stopY&&!st.ok)add(25,'line',label);
+  if(st.ok&&!st.moved&&Math.abs(car.v)>0.3)st.moved=true;
+  if(st.ok&&!st.moved){st.after=(st.after||0)+DT;if(st.after>30&&pen)add(pen,'late','Не тронулись за 30 с')}
+}
+function limit(sec,pts){if(st.t>sec)add(pts,'time','Больше '+sec/60+' мин на упражнение')}
+
+const EX=[
+{name:'Старт',hint:'Пристегните ремень, включите левый поворотник и пересеките линию старта за 20 с. После линии выключите поворотник.',
+ car:[9,24],lines:sides(6.5,11.5),marks:[{y:18,c:'#fff',t:'СТАРТ'},{y:8,c:'#888',t:'10 м'}],
+ tick(){
+  if(st.t>20&&!st.moved)add(25,'s20','Нет движения 20 с');
+  if(st.t>30&&!st.moved){add(25,'s30','Нет движения 30 с')}
+  if(Math.abs(car.v)>0.3)st.moved=true;
+  if(!st.crossed&&front()<18){st.crossed=true;if(!car.belt)add(5,'belt','Не пристёгнут ремень');if(blink!=='left')add(5,'bl','Старт без левого поворотника')}
+  if(st.crossed&&front()<8&&blink==='left')add(5,'off','Поворотник не выключен за 10 м');
+  if(done(9))finish();
+ }},
+{name:'Подъём и спуск',hint:'Остановитесь на горке: задний бампер за белой линией, передний не дальше СТОП. Ждите 3 с и тронитесь без отката. Ручник помогает: держите газ и снимите его.',
+ car:[9,26],lines:sides(7,11),slope:[11,20],marks:[{y:16.5,c:'#fff',t:'фиксация'},{y:11,c:'#f44',t:'СТОП'}],
+ tick(){
+  if(!st.go){
+   if(stopped()&&front()<20&&front()>=11){
+     st.wait+=DT;
+     if(tail()>16.5&&st.wait>0.5)st.bad=true;else st.bad=false;
+     if(st.wait>=3&&!st.ok){st.ok=true;say('✔ Можно трогаться',1)}
+     st.from=Math.min(st.from??car.y,car.y);
+   } else if(st.wait>0.5&&car.v>0.3){
+     if(st.bad)add(25,'fix','Не пересекли линию фиксации');
+     if(!st.ok)add(25,'early','Тронулись раньше 3 с');
+     st.go=true;
+   } else if(!stopped())st.wait=Math.max(0,st.wait-(car.v<-0.05?0:DT*3));
+   if(front()<11)add(25,'line','Пересекли СТОП без остановки');
+   if(st.ok){st.after=(st.after||0)+DT;if(st.after>30)add(25,'late','Не тронулись за 30 с')}
+  }
+  if(st.from!==undefined&&car.y-st.from>0.2)add(20,'roll','Откат больше 0,2 м');
+  if(done(8)){if(st.from===undefined)add(25,'nostop','Не остановились на подъёме');finish()}
+ }},
+{name:'Пешеходный переход',hint:'Дождитесь зелёного у въезда, остановитесь перед «зеброй» на 3 с, затем проезжайте.',
+ car:[9,26],lines:sides(6.5,11.5),marks:[{y:21,c:'#888',t:'въезд'}],zebra:10,light:{x:12.3,y:21},
+ tick(){
+  light=st.t<4?'red':'green';
+  if(front()<21&&light==='red')add(25,'red','Въезд на запрещающий сигнал');
+  stopAndWait(12,25,'Заехали на переход без остановки');
+  if(done(8))finish();
+ }},
+{name:'Повороты',hint:'Проедьте коридор: налево, потом направо. Не наезжайте колёсами на линии. Лимит 2 минуты.',
+ car:[12.5,26],
+ lines:[line(10.5,28,10.5,19),line(10.5,19,3.5,19),line(3.5,19,3.5,7),line(3.5,7,8,7),line(8,7,8,0),
+        line(14.5,28,14.5,14.5),line(14.5,14.5,8,14.5),line(8,14.5,8,11.5),line(8,11.5,12.5,11.5),line(12.5,11.5,12.5,0)],
+ marks:[],
+ tick(){limit(120,15);if(done(5))finish()}},
+{name:'Разворот и парковка',hint:'Проедьте выше бокса и сдайте задом вправо в бокс. Задние колёса должны дойти до жёлтой линии. Потом выезжайте вверх. Лимит 2 минуты.',
+ car:[7,25],
+ lines:[line(3,28,3,0),line(10,28,10,17),line(10,17,16,17),line(16,17,16,13.6),line(16,13.6,10,13.6),line(10,13.6,10,0)],
+ fix:[line(14.6,13.6,14.6,17)],marks:[],
+ tick(){
+  limit(120,15);
+  const r=wheels().slice(0,2);
+  if(stopped()&&r.every(p=>p.x>=14.6&&p.y>13.6&&p.y<17)&&!st.ok){st.ok=true;say('✔ Припарковано, выезжайте вверх',1)}
+  if(done(7)){if(!st.ok)add(20,'fixm','Задние колёса не дошли до линии');finish()}
+ }},
+{name:'Параллельная парковка',hint:'Встаньте задом в карман справа, чтобы правые колёса были на жёлтой полосе. Остановитесь, затем выезжайте вверх. Лимит 2 минуты.',
+ car:[8,25],
+ lines:[line(5,28,5,0),line(10,28,10,19),line(10,19,13,19),line(13,19,13,11),line(13,11,10,11),line(10,11,10,0)],
+ band:[11.9,11,12.6,19],marks:[],
+ tick(){
+  limit(120,15);
+  const w=wheels(),right=[w[1],w[3]];
+  if(stopped()&&right.every(p=>p.x>=11.9&&p.x<=12.75&&p.y>11&&p.y<19)&&!st.ok){st.ok=true;say('✔ Припарковано, выезжайте',1)}
+  if(done(7)){if(!st.ok)add(20,'fixm','Правые колёса не на линии фиксации');finish()}
+ }},
+{name:'Регулируемый перекрёсток',hint:'Поверните НАПРАВО. Заранее включите поворотник, на красный стойте перед СТОП.',
+ car:[9,26],
+ lines:[line(7,28,7,8),line(7,8,18,8),line(11,28,11,14),line(11,14,18,14)],
+ marks:[{y:16,c:'#f44',t:'СТОП ➡',x1:7,x2:11}],light:{x:12,y:16},
+ tick(){
+  light=st.t<8?'red':'green';
+  if(!st.cross&&front()<16){st.cross=true;if(light==='red')add(100,'red','Проезд на красный')}
+  if(!st.cross&&light==='green'){if(st.t>28)add(20,'g20','Стояли на зелёный больше 20 с');if(st.t>38)add(30,'g30','Больше 30 с на зелёный')}
+  if(st.cross&&!st.sig&&car.a>UP+0.35){st.sig=true;if(blink!=='right')add(5,'bl','Поворот без поворотника')}
+  if(car.x>14){if(!st.cross)add(100,'red','Объехали стоп-линию');finish()}
+  if(done(5)){add(100,'dir','Упражнение не выполнено: нужно направо');finish()}
+ }},
+{name:'Ж/д переезд',hint:'Остановитесь перед линией СТОП, подождите 3 секунды и проезжайте.',
+ car:[9,26],lines:sides(6.5,11.5),marks:[{y:14,c:'#f44',t:'СТОП'}],rails:10,
+ tick(){stopAndWait(14,0,'Пересекли СТОП без остановки');if(done(7))finish()}},
+{name:'Аварийная остановка',hint:'Разгоняйтесь. По красному сигналу: стоп за 2 с, потом аварийка за 3 с. Когда сигнал погаснет, выключите аварийку и езжайте.',
+ car:[9,26],lines:sides(6.5,11.5),marks:[],
+ init(){st.at=17+Math.random()*5},
+ tick(){
+  if(!st.sig&&car.y<st.at){st.sig=st.t;alarm=true;if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('warning')}
+  if(st.sig&&!st.stop){if(stopped())st.stop=st.t;else if(st.t-st.sig>2)add(20,'em','Не остановились за 2 с')}
+  if(st.stop&&!st.hz){if(blink==='haz')st.hz=st.t;else if(st.t-st.stop>3)add(20,'em','Аварийка не включена за 3 с')}
+  if(alarm&&st.stop&&st.t-st.stop>5){alarm=false;st.off=true;say('Сигнал погас',1)}
+  if(st.off&&!st.went&&car.v>0.3){st.went=true;if(blink==='haz')add(10,'hz','Аварийка не выключена')}
+  if(done(7))finish();
+ }},
+{name:'Финиш',hint:'До линии финиша включите правый поворотник, пересеките её и остановитесь в зелёной зоне.',
+ car:[9,26],lines:sides(6.5,11.5),marks:[{y:15,c:'#fff',t:'ФИНИШ'}],zone:[6.5,5,11.5,11],
+ tick(){
+  if(!st.cross&&front()<15){st.cross=true;if(blink!=='right')add(5,'bl','Нет правого поворотника до финиша')}
+  if(stopped()&&front()>5&&tail()<11)finish();
+  if(done(5))finish();
+ }}
+];
+
+let i=0,exam=false,run=false,total=0,car,st,pen,blink,alarm,light,used;
+const DT=1/60;
+const input={gas:false,brake:false,hand:false,steer:0};
+
+function load(n){
+  i=n;const e=EX[n];
+  car={x:e.car[0],y:e.car[1],a:UP,v:0,gear:1,belt:car?car.belt:false};
+  st={t:0,wait:0};pen=[];used=new Set();alarm=false;light=null;blink=null;
+  input.gas=input.brake=input.hand=false;input.steer=0;$('wheel').value=0;
+  if(e.init)e.init();
+  run=true;$('menu').classList.add('hidden');$('msg').innerHTML='';
+  $('title').textContent=(n+1)+'. '+e.name;$('hint').textContent=e.hint;ui();
+}
+function add(p,key,text){
+  if(used.has(key))return;used.add(key);total+=p;pen.push([p,text]);say('+'+p+' · '+text);ui();
+  if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('heavy');
+}
+function say(t,good){const d=document.createElement('div');d.textContent=t;if(good)d.style.background='#1e8449ee';$('msg').append(d,document.createElement('br'));setTimeout(()=>{d.nextSibling&&d.nextSibling.remove();d.remove()},3000)}
+function ui(){
+  $('score').textContent='Штраф: '+total;
+  $('gear').textContent='Передача: '+(car.gear>0?'D':'R');
+  $('belt').classList.toggle('on',car.belt);$('hand').classList.toggle('on',input.hand);
+  for(const [id,v] of [['left','left'],['right','right'],['haz','haz']])$(id).classList.toggle('on',blink===v);
+}
+// точка машины: l вперёд от задней оси, s вправо
+function pt(l,s){const c=Math.cos(car.a),n=Math.sin(car.a);return{x:car.x+l*c-s*n,y:car.y+l*n+s*c}}
+const wheels=()=>[pt(0,-TRACK),pt(0,TRACK),pt(WB,-TRACK),pt(WB,TRACK)];
+function segDist(p,s){const dx=s.x2-s.x1,dy=s.y2-s.y1,t=Math.max(0,Math.min(1,((p.x-s.x1)*dx+(p.y-s.y1)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-s.x1-t*dx,p.y-s.y1-t*dy)}
+
+function step(){
+  if(!run)return;
+  const e=EX[i];st.t+=DT;
+  // тяга и торможение
+  let v=car.v;
+  if(input.gas&&!input.hand&&!input.brake){const max=car.gear>0?7:2.2;if(v*car.gear<max)v+=car.gear*(car.gear>0?1.6:1)*DT}
+  const slow=(input.brake||input.hand)?6:(input.gas?0:1.2);
+  const uphill=e.slope&&car.y-1.3>e.slope[0]&&car.y-1.3<e.slope[1];
+  if(Math.abs(v)<=slow*DT)v=0;else v-=Math.sign(v)*slow*DT;
+  if(uphill&&!input.brake&&!input.hand&&!(input.gas&&car.gear>0))v-=1.6*DT+(slow<6&&v<=0?slow*DT:0);
+  car.v=v;
+  const d=input.steer*0.62;
+  car.x+=v*Math.cos(car.a)*DT;car.y+=v*Math.sin(car.a)*DT;car.a+=v/WB*Math.tan(d)*DT;
+  // скорость
+  if(Math.abs(v)*3.6>20){st.fast=(st.fast||0)+DT;if(st.fast>=5){st.fast=0;used.delete('fast');add(5,'fast','Быстрее 20 км/ч')}}
+  // контрольные линии
+  const w=wheels();
+  e.lines.forEach((s,k)=>{if(w.some(p=>segDist(p,s)<0.1))add(20,'L'+k,'Наезд на контрольную линию')});
+  // выезд за площадку
+  const body=[pt(FRONT,-HW),pt(FRONT,HW),pt(-REAR,HW),pt(-REAR,-HW)];
+  if(body.some(p=>p.x<0||p.x>W||p.y>H+0.5)){add(100,'crash','Наезд на ограждение');return finish()}
+  e.tick();ui();
+}
+function finish(){
+  if(!run)return;run=false;input.gas=input.brake=false;
+  const fail=total>=100, last=i===EX.length-1;
+  const list=pen.length?pen.map(p=>'<p>−'+p[0]+' · '+p[1]+'</p>').join(''):'<p>Без ошибок 👍</p>';
+  let head,btns=[];
+  if(!exam){head=EX[i].name+': '+(pen.length?'есть ошибки':'выполнено');btns=[['Ещё раз',()=>start(i)]];if(!last)btns.push(['Следующее',()=>start(i+1)])}
+  else if(fail){head='Экзамен не сдан';btns=[['Сдать заново',startExam]]}
+  else if(last){head='Экзамен сдан! 🎉';btns=[['Сдать заново',startExam]]}
+  else{head=EX[i].name+' пройдено';btns=[['Дальше: '+EX[i+1].name,()=>load(i+1)]]}
+  btns.push(['В меню',menu]);
+  show('<h1>'+head+'</h1>'+list+'<p>Штрафных баллов: '+total+' (проходной максимум 99)</p>',btns);
+}
+function show(html,btns){
+  const m=$('menu');m.innerHTML=html;m.classList.remove('hidden');
+  for(const [t,f] of btns){const b=document.createElement('button');b.textContent=t;b.onclick=f;m.append(b)}
+}
+function start(n){exam=false;total=0;car=null;load(n)}
+function startExam(){exam=true;total=0;car=null;load(0)}
+function menu(){
+  run=false;
+  show('<h1>🚗 Автодром</h1><p>Тренажёр площадки, категория B (Казахстан). Экзамен: 10 упражнений подряд, сдан при 99 баллах и меньше.</p>',
+   [['▶ Экзамен',startExam],...EX.map((e,n)=>[(n+1)+'. '+e.name,()=>start(n)])]);
+}
+
+// 3D на чистом WebGL: мир (x, высота, y игры)
+const gv=$('c'),gl=gv.getContext('webgl',{antialias:true});
+const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
+const prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p,c;uniform mat4 m;varying vec3 v;varying float f;void main(){gl_Position=m*vec4(p,1.);v=c;f=clamp((gl_Position.w-25.)/45.,0.,1.);}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;varying float f;void main(){gl_FragColor=vec4(mix(v,vec3(.62,.76,.9),f),1.);}'));
+gl.linkProgram(prog);gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+['p','c'].forEach((n,k)=>{const l=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,k*12)});
+const um=gl.getUniformLocation(prog,'m');gl.enable(gl.DEPTH_TEST);
+let V=[];
+const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255);
+function quad(a,b,c,d,col,k=1){const r=rgb(col).map(x=>x*k);for(const p of [a,b,c,a,c,d])V.push(p[0],p[1],p[2],r[0],r[1],r[2])}
+// высота эстакады
+const hz=y=>{const e=EX[i];if(!e.slope||y>=20||y<=8)return 0;return y>=11?(20-y)/9*1.6:(y-8)/3*1.6};
+// прямоугольник на земле, повторяющий рельеф
+function flat(x1,y1,x2,y2,col,up){const n=Math.max(1,Math.ceil((y2-y1)));
+  for(let k=0;k<n;k++){const a=y1+(y2-y1)*k/n,b=y1+(y2-y1)*(k+1)/n;quad([x1,hz(a)+up,a],[x2,hz(a)+up,a],[x2,hz(b)+up,b],[x1,hz(b)+up,b],col)}}
+function stripe(q,col,w,up){const dx=q.x2-q.x1,dy=q.y2-q.y1,len=Math.hypot(dx,dy),nx=-dy/len*w/2,ny=dx/len*w/2,n=Math.ceil(len);
+  for(let k=0;k<n;k++){const P=(t,s)=>{const x=q.x1+dx*t+nx*s,y=q.y1+dy*t+ny*s;return[x,hz(y)+up,y]};quad(P(k/n,1),P((k+1)/n,1),P((k+1)/n,-1),P(k/n,-1),col)}}
+// брус в системе координат T
+function block(T,x1,x2,h1,h2,z1,z2,col){
+  const p=[];for(const x of [x1,x2])for(const h of [h1,h2])for(const z of [z1,z2])p.push(T(x,h,z));
+  const F=(a,b,c,d,k)=>quad(p[a],p[b],p[c],p[d],col,k);
+  F(2,3,7,6,1);F(0,1,3,2,.7);F(4,5,7,6,.7);F(0,2,6,4,.82);F(1,3,7,5,.58);
+}
+const world=(x,h,y)=>[x,h+hz(y),y];
+function cone(x,y){block(world,x-.16,x+.16,0,.06,y-.16,y+.16,'#222222');block(world,x-.09,x+.09,.06,.35,y-.09,y+.09,'#ff6a13');block(world,x-.06,x+.06,.35,.6,y-.06,y+.06,'#ffffff')}
+function post(x,y,h){block(world,x-.07,x+.07,0,h,y-.07,y+.07,'#777777')}
+
+const CAMS=['Из салона','Сзади','Сверху'];let cam=0,look=0;
+$('cam').onclick=()=>{cam=(cam+1)%3;$('cam').textContent='🎥 '+CAMS[cam]};
+let drag=null;
+gv.onpointerdown=e=>{drag=e.clientX;gv.setPointerCapture(e.pointerId)};
+gv.onpointermove=e=>{if(drag!==null)look=Math.max(-2.8,Math.min(2.8,(e.clientX-drag)/90))};
+gv.onpointerup=gv.onpointercancel=()=>{drag=null;look=0};
+
+function matrix(eye,to,asp){
+  const sub=(a,b)=>a.map((v,k)=>v-b[k]),norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},
+   cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const z=norm(sub(eye,to)),x=norm(cross([0,1,0],z)),y=cross(z,x);
+  // на узком экране сохраняем обзор по горизонтали
+  const f=Math.min(1/Math.tan(.55),asp/Math.tan(.62)),n=.1,far=200,A=(far+n)/(n-far),B=2*far*n/(n-far);
+  const v=[[...x,-dot(x,eye)],[...y,-dot(y,eye)],[...z,-dot(z,eye)],[0,0,0,1]];
+  const P=[[f/asp,0,0,0],[0,f,0,0],[0,0,A,B],[0,0,-1,0]],m=[];
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++)m.push(P[r].reduce((s,_,k)=>s+P[r][k]*v[k][c],0));
+  return new Float32Array(m);
+}
+function draw(){
+  const r=gv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);
+  if(gv.width!==Math.round(r.width*q)||gv.height!==Math.round(r.height*q)){gv.width=Math.round(r.width*q);gv.height=Math.round(r.height*q)}
+  gl.viewport(0,0,gv.width,gv.height);gl.clearColor(.62,.76,.9,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  $('lamp').classList.toggle('hidden',!(car&&alarm));
+  if(!car)return;
+  const e=EX[i];V=[];
+  // земля, асфальт, разметка
+  quad([-60,-.05,-60],[78,-.05,-60],[78,-.05,88],[-60,-.05,88],'#5d7f45');
+  flat(0,0,W,H,'#50555d',0);
+  if(e.slope){flat(7,8,11,20,'#8a765c',.005);
+    for(const x of [7,11]){const k=x===7?.6:.75;for(const [a,b] of [[20,11],[11,8]])quad([x,0,a],[x,hz(a),a],[x,hz(b),b],[x,0,b],'#8a765c',k)}}
+  if(e.band)flat(e.band[0],e.band[1],e.band[2],e.band[3],'#e6a817',.012);
+  if(e.zone)flat(e.zone[0],e.zone[1],e.zone[2],e.zone[3],'#2e8b57',.012);
+  if(e.zebra)for(let x=6.7;x<11.4;x+=.9)flat(x,e.zebra,x+.5,e.zebra+2,'#eeeeee',.015);
+  if(e.rails){for(let x=6.5;x<11.5;x+=.7)flat(x,e.rails-.3,x+.25,e.rails+1.7,'#6b4a2b',.015);for(const y of [e.rails,e.rails+1.3])block(world,6.5,11.5,0,.08,y,y+.15,'#c8c8c8')}
+  for(const s of e.lines){stripe(s,'#ffffff',.16,.025);cone(s.x1,s.y1);cone(s.x2,s.y2);
+    const n=Math.floor(Math.hypot(s.x2-s.x1,s.y2-s.y1)/4);for(let k=1;k<=n;k++)cone(s.x1+(s.x2-s.x1)*k/(n+1),s.y1+(s.y2-s.y1)*k/(n+1))}
+  for(const s of e.fix||[])stripe(s,'#ffd23f',.25,.03);
+  for(const m of e.marks){const a=m.x1??e.lines[0].x1,b=m.x2??e.lines[1].x1,col=m.c==='#f44'?'#ff4444':m.c==='#888'?'#999999':'#ffffff';
+    stripe(line(a,m.y,b,m.y),col,.22,.03);
+    for(const x of [a-.25,b+.25]){post(x,m.y,1.1);block(world,x-.22,x+.22,1.1,1.5,m.y-.04,m.y+.04,col)}}
+  if(e.light){const {x,y}=e.light;post(x+.5,y,2.2);block(world,x+.2,x+.8,2.2,3.4,y-.2,y+.2,'#111111');
+    block(world,x+.35,x+.65,2.9,3.2,y+.2,y+.24,light==='red'?'#ff3030':'#3a1010');block(world,x+.35,x+.65,2.4,2.7,y+.2,y+.24,light==='green'?'#30ff60':'#103a18')}
+  // деревья и забор вокруг площадки
+  for(let y=-4;y<=32;y+=4)for(const x of [-3,21]){block(world,x-.15,x+.15,0,1.2,y-.15,y+.15,'#6b4a2b');block(world,x-.9,x+.9,1.2,3,y-.9,y+.9,'#3f6b35')}
+  for(let x=1;x<=17;x+=4){block(world,x-.9,x+.9,0,2.4,-5,-3.4,'#3f6b35')}
+  for(const x of [-.4,18.4])block(world,x-.08,x+.08,.45,.6,0,H,'#cfd3d8');
+
+  // машина с учётом наклона
+  const h0=hz(car.y),hf=hz(car.y+Math.sin(car.a)*WB),pitch=(hf-h0)/WB,ca=Math.cos(car.a),sa=Math.sin(car.a);
+  const C=(l,h,s)=>[car.x+l*ca-s*sa,h0+pitch*l+h,car.y+l*sa+s*ca];
+  for(const [l,side] of [[0,-TRACK],[0,TRACK],[WB,-TRACK],[WB,TRACK]]){
+    const d=l?input.steer*.62:0,c=Math.cos(d),n=Math.sin(d);
+    block((x,h,z)=>C(l+x*c-z*n,h,side+x*n+z*c),-.33,.33,0,.64,-.13,.13,'#141414')}
+  const on=blink&&Date.now()%700<400;
+  const lamps=()=>{for(const s of [-1,1])if(on&&(blink==='haz'||(blink==='left')===(s<0)))for(const l of [-REAR-.03,FRONT-.12])block(C,l,l+.15,.6,.82,s*HW-.14,s*HW+.02,'#ffb000')};
+  if(cam===0){ // салон: капот, стойки, панель, руль
+    block(C,2.35,FRONT,.55,.9,-.86,.86,'#2e86de');block(C,-REAR,-.25,.55,.95,-.86,.86,'#2e86de');
+    for(const s of [-.86,.8]){block(C,-.25,2.35,.4,.82,s,s+.06,'#1d4f80');block(C,2.0,2.05,.82,1.85,s+.02,s+.05,'#20242a')}
+    block(C,1.85,2.35,.78,.9,-.82,.82,'#1b1f25');block(C,-.25,2.05,1.86,1.9,-.86,.86,'#20242a');
+    const t=input.steer*2.2;
+    for(let k=0;k<12;k++){const a=k/12*6.283+t,b=(k+1)/12*6.283+t,P=(ang,rad)=>C(1.7,.82+Math.cos(ang)*rad,-.4+Math.sin(ang)*rad);quad(P(a,.2),P(b,.2),P(b,.155),P(a,.155),'#0c0c0c')}
+    for(let k=0;k<3;k++){const a=k*2.094+t+3.14;quad(C(1.7,.82,-.42),C(1.7,.82,-.38),C(1.7,.82+Math.cos(a)*.17,-.38+Math.sin(a)*.17),C(1.7,.82+Math.cos(a)*.17,-.42+Math.sin(a)*.17),'#333333')}
+  }else{
+    block(C,-REAR,FRONT,.3,.9,-HW+.04,HW-.04,'#2e86de');block(C,.2,2.1,.9,1.45,-.78,.78,'#16466f');block(C,.25,2.05,1.45,1.52,-.8,.8,'#2e86de');
+    for(const s of [-.65,.35]){block(C,FRONT,FRONT+.02,.6,.8,s,s+.3,'#ffffff');block(C,-REAR-.02,-REAR,.6,.8,s,s+.3,input.brake?'#ff2020':car.gear<0?'#ffffff':'#801010')}
+    for(const s of [-1.05,.89])block(C,2.05,2.2,.92,1.1,s,s+.16,'#16466f');
+  }
+  lamps();
+  // камера; при задней передаче водитель смотрит назад, свайп поворачивает взгляд
+  let eye,to;
+  if(cam===0){const back=car.gear<0,ang=(back?Math.PI:0)+look,l=back?.85:1.05,s=-.38;
+    eye=C(l,1.48,s);to=C(l+Math.cos(ang)*6,back?.4:.55,s+Math.sin(ang)*6)}
+  else if(cam===1){const a=car.a+look,cx=car.x+ca*1.3,cy=car.y+sa*1.3,h=hz(cy);
+    eye=[cx-Math.cos(a)*7.5,h+4.2,cy-Math.sin(a)*7.5];to=[cx+Math.cos(a)*1.5,h+.5,cy+Math.sin(a)*1.5]}
+  else{const cy=car.y-1.3;eye=[car.x,15,cy+6];to=[car.x,0,cy-.5]}
+  gl.uniformMatrix4fv(um,false,matrix(eye,to,gv.width/gv.height));
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,V.length/6);
+  $('speed').textContent=(car.gear<0?'R · ':'D · ')+Math.round(Math.abs(car.v)*3.6)+' км/ч · '+Math.floor(st.t)+' с';
+  drawMap();
+}
+
+// мини-карта (вид сверху)
+const cv=$('map'),g=cv.getContext('2d');
+function seg(s,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(s.x1,s.y1);g.lineTo(s.x2,s.y2);g.stroke()}
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function drawMap(){
+  const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*q)||cv.height!==Math.round(r.height*q)){cv.width=Math.round(r.width*q);cv.height=Math.round(r.height*q)}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+  if(!car)return;
+  const k=Math.min(cv.width/W,cv.height/H);
+  g.setTransform(k,0,0,k,(cv.width-W*k)/2,(cv.height-H*k)/2);
+  const e=EX[i];box(0,0,W,H,'#4a4f57');
+  if(e.slope){box(7,8,4,12,'#7a6a55');g.fillStyle='#ddd';g.font='1px sans-serif';g.textAlign='center';g.fillText('▲ подъём ▲',9,19)}
+  if(e.band)box(e.band[0],e.band[1],e.band[2]-e.band[0],e.band[3]-e.band[1],'#e6a81799');
+  if(e.zone)box(e.zone[0],e.zone[1],e.zone[2]-e.zone[0],e.zone[3]-e.zone[1],'#1e844988');
+  if(e.zebra)for(let x=6.7;x<11.4;x+=0.9)box(x,e.zebra,0.5,2,'#eee');
+  if(e.rails){for(let x=6.5;x<11.5;x+=0.7)box(x,e.rails-.3,.25,2,'#6b4a2b');for(const y of [e.rails,e.rails+1.3])box(6.5,y,5,.15,'#bbb')}
+  e.lines.forEach(s=>seg(s,'#fff',.14));(e.fix||[]).forEach(s=>seg(s,'#ffd23f',.22));
+  g.font='0.8px sans-serif';g.textAlign='left';
+  for(const m of e.marks){const a=m.x1??e.lines[0].x1,b=m.x2??e.lines[1].x1;seg(line(a,m.y,b,m.y),m.c,.18);g.fillStyle=m.c;g.fillText(m.t,b+.3,m.y+.3)}
+  if(e.light){box(e.light.x,e.light.y-1.5,1,2,'#111');for(const [c,n,y] of [['#f33','red',-1],['#3d6','green',0]]){g.fillStyle=light===n?c:'#333';g.beginPath();g.arc(e.light.x+.5,e.light.y+y,.35,0,7);g.fill()}}
+  g.save();g.translate(car.x,car.y);g.rotate(car.a);
+  for(const [x,y,a] of [[0,-TRACK,0],[0,TRACK,0],[WB,-TRACK,input.steer*.62],[WB,TRACK,input.steer*.62]]){g.save();g.translate(x,y);g.rotate(a);box(-.35,-.18,.7,.36,'#000');g.restore()}
+  g.globalAlpha=.9;box(-REAR,-HW+.08,FRONT+REAR,2*HW-.16,'#2e86de');g.globalAlpha=1;
+  box(1.9,-.7,.6,1.4,'#0b2d4d');box(-.2,-.7,.4,1.4,'#0b2d4d');
+  box(FRONT-.15,-.75,.15,.35,'#fff');box(FRONT-.15,.4,.15,.35,'#fff');
+  if(input.brake||car.gear<0){const c=input.brake?'#f22':'#fff';box(-REAR,-.75,.15,.35,c);box(-REAR,.4,.15,.35,c)}
+  if(blink&&Date.now()%700<400)for(const s of [-1,1])if(blink==='haz'||(blink==='left')===(s<0))for(const x of [-REAR,FRONT-.3])box(x,s*HW-.2,.3,.4,'#ffb000');
+  g.restore();
+}
+
+// управление
+function hold(id,key){const b=$(id),set=v=>{input[key]=v;b.classList.toggle('on',v)};
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false)}
+hold('gas','gas');hold('brake','brake');
+$('wheel').oninput=e=>input.steer=e.target.value/100;
+$('center').onpointerdown=()=>{input.steer=0;$('wheel').value=0};
+const tap=(id,f)=>$(id).onpointerdown=()=>{if(car){f();ui()}};
+tap('left',()=>blink=blink==='left'?null:'left');
+tap('right',()=>blink=blink==='right'?null:'right');
+tap('haz',()=>blink=blink==='haz'?null:'haz');
+tap('belt',()=>car.belt=!car.belt);
+tap('hand',()=>input.hand=!input.hand);
+tap('gear',()=>{if(stopped())car.gear*=-1;else say('Сначала остановитесь')});
+$('exit').onclick=menu;
+addEventListener('keydown',e=>{if(e.key==='ArrowUp')input.gas=true;if(e.key==='ArrowDown')input.brake=true;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();input.steer=Math.max(-1,Math.min(1,input.steer+(e.key==='ArrowLeft'?-.1:.1)));$('wheel').value=input.steer*100}});
+addEventListener('keyup',e=>{if(e.key==='ArrowUp')input.gas=false;if(e.key==='ArrowDown')input.brake=false});
+
+let last=performance.now(),acc=0;
+(function loop(now){acc+=Math.min(.1,((now||last)-last)/1000);last=now||last;while(acc>=DT){step();acc-=DT}draw();requestAnimationFrame(loop)})(last);
+menu();
+</script>
+</body>
+</html>
