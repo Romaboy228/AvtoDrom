@@ -87,13 +87,29 @@ body.rot{transform:translateX(var(--h)) rotate(90deg)}
 #menu{padding:calc(12px + var(--st,0px)) calc(16px + var(--sr,0px)) calc(12px + var(--sb,0px)) calc(16px + var(--sl,0px))}
 /* мигание значков поворотников и аварийки */
 #ctl button.on.dim{color:#fff;opacity:.3;filter:none}
+/* ---------- новый интерфейс ---------- */
+#c{background:linear-gradient(#5f93cf 0,#b9d2e8 40%,#d5e2ec 100%)}
+#ctl .row button,#cam{width:44px;height:44px;flex:0 0 44px!important;padding:0;border-radius:50%!important;position:relative;
+ background:rgba(30,36,44,.42)!important;border:2px solid rgba(255,255,255,.45)!important;filter:none}
+#ctl button.on{box-shadow:0 0 10px #ffd23f}
+#cam{position:absolute;display:flex;align-items:center;justify-content:center}
+.pc #ctl .row button,.pc #cam{width:56px;height:56px;flex-basis:56px!important}
+.pc #ctl .row{gap:14px}.pc #ctl{gap:20px 0;padding-bottom:22px}
+.pc [data-k]::after{content:attr(data-k);position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);
+ background:#111c;color:#fff;border-radius:5px;padding:1px 6px;font:700 11px system-ui;white-space:nowrap}
+#timer{position:absolute;left:50%;top:6px;transform:translateX(-50%);padding:0 16px;border-radius:30px;background:#0005;
+ border:2px solid #fff6;font:800 30px system-ui;font-variant-numeric:tabular-nums}
+#timer:empty{display:none}.cab #timer{top:20%}
+#near{top:56px}.cab #near{top:34%}#msg{top:30%}.cab #msg{top:50%}
+#speed{left:56px;text-align:center;font:800 30px/1 system-ui}#speed small{display:block;font-size:11px}
+.pc #speed{left:auto;right:24px;top:auto;bottom:160px;font-size:48px}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="top"><span id="title"></span><span id="score"></span></div>
  <div id="hint"></div>
- <div id="view"><canvas id="c"></canvas><div class="mir"></div><div class="mir"></div><div class="mir"></div><img id="near" class="hidden" alt="Знак впереди"><canvas id="map"></canvas><button id="cam" aria-label="Камера"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><div id="speed"></div><div id="lamp" class="hidden"></div><div id="msg"></div></div>
+ <div id="view"><canvas id="c"></canvas><div class="mir"></div><div class="mir"></div><div class="mir"></div><img id="near" class="hidden" alt="Знак впереди"><canvas id="map"></canvas><button id="cam" aria-label="Камера"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><div id="speed"></div><div id="timer"></div><div id="lamp" class="hidden"></div><div id="msg"></div></div>
  <div id="ctl">
   <div class="row"><button id="left" aria-label="Левый поворотник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l8-8v5h10v6H11v5z" fill="currentColor"/></svg></button><button id="haz" aria-label="Аварийка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20zM12 9l-5 8h10z"/></svg></button><button id="right" aria-label="Правый поворотник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12l-8-8v5H3v6h10v5z" fill="currentColor"/></svg></button></div>
   <div class="row"><button id="belt" aria-label="Ремень"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="5" r="2.5"/><path d="M5 21v-7a5 5 0 0 1 10 0v7M17 6L6 19M13 17h5"/></svg></button><button id="gear" aria-label="Передача">D</button><button id="hand" aria-label="Ручник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M10 16V8h2.5a2.3 2.3 0 0 1 0 4.6H10M3 6a11 11 0 0 0 0 12M21 6a11 11 0 0 1 0 12"/></svg></button><button id="horn" aria-label="Сигнал"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9v6M2 12h4c5 0 8-2 11-6v12c-3-4-6-6-11-6M20 9l2-1M20 12h3M20 15l2 1"/></svg></button><button id="mute" aria-label="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="snd" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="exit" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
@@ -140,7 +156,7 @@ fullScreen();
 orient();
 
 /* ---------- Карта. Координаты сняты с картинки схемы (пиксели), 10 px = 1 м ---------- */
-const S=10,OX=22,OY=42,W=90.8,H=62.8;
+const S=7.5,OX=22,OY=42,W=908/S,H=628/S;
 const M=(px,py)=>[(px-OX)/S,(py-OY)/S];
 const X=px=>(px-OX)/S, Y=py=>(py-OY)/S;
 // контуры из увеличенных в 3 раза фрагментов схемы
@@ -172,7 +188,7 @@ function inside(p,x,y){let c=false;for(let a=0,b=p.length-1;a<p.length;b=a++){co
 const paved=(x,y)=>CONCRETE.some(p=>inside(p,x,y))||!GRASS.some(p=>inside(p,x,y));
 
 /* ---------- Машина и правила ---------- */
-const DT=1/60,WB=2.6,REAR=0.8,FRONT=3.4,HW=0.9,TRACK=0.78,E=0,So=Math.PI/2,We=Math.PI,No=-Math.PI/2;
+const DT=1/60,WB=2.62,REAR=0.929,FRONT=3.55,HW=0.8675,TRACK=0.74,E=0,So=Math.PI/2,We=Math.PI,No=-Math.PI/2;
 const input={gas:false,brake:false,hand:false,steer:0};
 let car,st,pen=[],blink=null,alarm=false,light=null,total=0,used=new Set(),i=0,mode='train',run=false,onGrass=false,clock=0;
 // точка машины: l вперёд от задней оси, s вправо
@@ -202,15 +218,14 @@ const EX=[
   if(st.crossed&&px<530&&blink==='left')add(5,'off','Поворотник не выключен за 10 м');
   if(px<530||(st.crossed&&px<615&&blink!=='left'))done();
  }},
-{name:'Пешеходный переход',spawn:[600,80,We],mark:[515,68],hint:'Остановитесь перед линией у «зебры» на 3 с, затем проезжайте.',
+{name:'Пешеходный переход',spawn:[600,80,We],mark:[515,68],hint:'Проезжайте пешеходный переход.',
  tick(){const f=bumper(),px=f.x*S+OX;if(px>600||f.y>Y(100))return;
-  stopAndWait((px-515)/S,25,'Заехали на переход без остановки');
   if(px<465)done();
  }},
 {name:'Подъём и спуск',spawn:[470,80,We],mark:[307,68],hint:'Остановитесь на горке перед линией СТОП, не дальше 2 м от неё. Ждите 3 с и тронитесь без отката (поможет ручник).',
  tick(){const px=bumper().x*S+OX;if(px>430||car.y>Y(100))return;
   if(!st.go){
-   if(stopped()&&px>=307&&px<420){st.wait=(st.wait||0)+DT;st.bad=px>327;st.from=Math.min(st.from??car.x,car.x);
+   if(stopped()&&px>=307&&px<420){st.wait=(st.wait||0)+DT;st.bad=px>307+2*S;st.from=Math.min(st.from??car.x,car.x);
      if(st.wait>=3&&!st.ok){st.ok=true;say('✔ Можно трогаться',1)}}
    else if(st.wait>0.5&&car.v>0.3){if(st.bad)add(25,'fix','Остановились далеко от линии СТОП');if(!st.ok)add(25,'early','Тронулись раньше 3 с');st.go=true}
    else if(!stopped()&&car.v>0)st.wait=Math.max(0,(st.wait||0)-DT*3);
@@ -237,11 +252,11 @@ const EX=[
   if(st.cross&&car.x<X(420))done();
   else if(st.cross&&(car.x>X(520)||car.y>Y(440))){add(100,'dir','Не в ту сторону: нужно направо');done()}
  }},
-{name:'Ж/д переезд',spawn:[45,450,So],mark:[45,551],hint:'По левой дороге на юг: остановитесь перед линией СТОП на 3 с и проезжайте.',
+{name:'Ж/д переезд',spawn:[35,450,So],mark:[45,551],hint:'По левой дороге на юг: остановитесь перед линией СТОП на 3 с и проезжайте.',
  tick(){const f=bumper(),px=f.x*S+OX,py=f.y*S+OY;if(px>80||py<470||Math.sin(car.a)<0.5)return;
   stopAndWait((551-py)/S,0,'Пересекли СТОП без остановки');if(py>600)done();
  }},
-{name:'Аварийная остановка',spawn:[120,653,E],mark:[260,653],hint:'По нижней дороге на восток. По красному сигналу: стоп за 2 с, аварийка за 3 с. Сигнал погас: выключите аварийку и езжайте.',
+{name:'Аварийная остановка',spawn:[120,659,E],mark:[260,659],hint:'По нижней дороге на восток. По красному сигналу: стоп за 2 с, аварийка за 3 с. Сигнал погас: выключите аварийку и езжайте.',
  init(){st.at=250+Math.random()*180},
  tick(){const px=car.x*S+OX;
   if(!st.sig){if(car.y>Y(620)&&px>st.at&&px<st.at+40&&Math.cos(car.a)>0.7){st.sig=true;st.s=st.t;alarm=true;if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('warning')}return}
@@ -335,6 +350,14 @@ function menu(){hush();run=false;
   show('<h1>🚗 Автодром 3D</h1><p>Площадка по вашей схеме, категория B (Казахстан). Экзамен: 10 упражнений одним маршрутом, сдан при 99 баллах и меньше. Цель отмечена жёлтым столбом и точкой на мини-карте.</p>'+(isPC?'<p>Клавиши: W/S или ↑/↓ — газ и тормоз, A/D или ←/→ — руль, Q/E — поворотники, F — аварийка, B — ремень, R — передача, пробел — ручник, H — сигнал, C — камера, M — звук, Esc — меню.</p>':''),
    [['▶ Экзамен',()=>go('exam',0)],['🛞 Свободная езда',()=>go('free',0)],...EX.map((e,n)=>[(n+1)+'. '+e.name,()=>go('train',n)])])}
 
+// сплошные линии, которые нельзя пересекать (поперечные и разметка карманов сюда не входят)
+const SOLID=['630,68 160,68 110,69 87,70 72,75 57,87 47,100 43,115 43,128','160,43 73,44 53,47 37,58 27,77 24,95 24,290',
+ '515,93 855,93 875,128 875,153 863,175 835,185 505,185 490,195 480,212 478,235','440,123 467,143 478,167 478,295',
+ '93,340 420,340','413,363 90,363 68,370 52,388 47,410 46,610 54,635 75,647 110,648 915,648','478,425 478,615',
+ '542,310 542,358 860,361 890,375 903,395 906,420 906,610 895,635 870,646 500,647','542,310 925,310']
+ .flatMap(t=>{const q=t.split(' ').map(v=>{const [x,y]=v.split(',');return{x:X(+x),y:Y(+y)}});return q.slice(1).map((b,k)=>[q[k],b])});
+const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const crosses=(p,q,a,b)=>side(p,q,a)*side(p,q,b)<0&&side(a,b,p)*side(a,b,q)<0;
 function step(){
   if(!run)return;st.t+=DT;clock+=DT;
   let v=car.v;
@@ -350,8 +373,12 @@ function step(){
   // самовозврат: чем быстрее едем, тем быстрее руль идёт к прямому положению; на месте стоит
   if(grab===null&&!kd&&input.steer&&Math.abs(v)>0.05){const k=Math.min(1,Math.abs(v)/3)*(v>0?.9:.45)*DT;
     input.steer=Math.abs(input.steer)<=k?0:input.steer-Math.sign(input.steer)*k}
+  const before=wheels();
+  spin=(spin+v*DT/.33)%(Math.PI*2);
   car.x+=v*Math.cos(car.a)*DT;car.y+=v*Math.sin(car.a)*DT;car.a+=v/WB*Math.tan(input.steer*0.62)*DT;
   if(Math.abs(v)*3.6>20){st.fast=(st.fast||0)+DT;if(st.fast>=5){st.fast=0;used.delete('fast');add(5,'fast','Быстрее 20 км/ч')}}
+  if(mode!=='free'&&wheels().some((q,k)=>SOLID.some(([a,b])=>crosses(before[k],q,a,b)))){
+    add(100,'solid','Пересечение сплошной линии');return}
   const grass=wheels().some(p=>!paved(p.x,p.y));
   if(grass&&!onGrass){used.delete('grass');add(20,'grass','Наезд на бордюр (траву)')}
   onGrass=grass;
@@ -367,10 +394,10 @@ function step(){
 const gv=$('c'),gl=gv.getContext('webgl',{antialias:true});
 const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
 const prog=gl.createProgram();
-gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p,c;uniform mat4 m;varying vec3 v;varying float f;void main(){gl_Position=m*vec4(p,1.);v=c;f=clamp((gl_Position.w-45.)/90.,0.,1.);}'));
-gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;varying float f;void main(){gl_FragColor=vec4(mix(v,vec3(.62,.76,.9),f),1.);}'));
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p,c;uniform mat4 m;varying vec3 v,w;varying float f;void main(){gl_Position=m*vec4(p,1.);v=c;w=p;f=clamp((gl_Position.w-45.)/90.,0.,1.);}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform float g;varying vec3 v,w;varying float f;float h(vec2 q){return fract(sin(dot(mod(q,289.),vec2(12.9898,78.233)))*43758.5453);}void main(){float n=h(floor(w.xz*14.))*.6+h(floor(w.xz*3.))*.4-.5;float k=clamp(1.-f*8.,.25,1.);gl_FragColor=vec4(mix(v*(1.+n*.2*k*g),vec3(.82,.87,.91),f),1.);}'));
 gl.linkProgram(prog);gl.useProgram(prog);
-const aP=gl.getAttribLocation(prog,'p'),aC=gl.getAttribLocation(prog,'c'),um=gl.getUniformLocation(prog,'m');
+const aP=gl.getAttribLocation(prog,'p'),aC=gl.getAttribLocation(prog,'c'),um=gl.getUniformLocation(prog,'m'),ug=gl.getUniformLocation(prog,'g');
 gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aC);gl.enable(gl.DEPTH_TEST);
 let V=[];
 const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255);
@@ -454,7 +481,7 @@ function hatch(t){const p=P_(t);path([...p,p[0]]);
 function markings(){
   for(const t of [
    // верх слева и левый край
-   '515,68 160,68 110,72 80,82 60,100 50,120 47,140','160,44 95,45 66,52 45,68 33,90 28,120 28,290',
+   '515,68 160,68 110,69 87,70 72,75 57,87 47,100 43,115 43,128','160,43 73,44 53,47 37,58 27,77 24,95 24,290',
    // верх справа: стоянка и финишная дорога
    '835,94 855,103 875,128 875,153 863,175 835,185','515,44 515,94','630,44 630,94',
    '440,123 467,143 478,167 478,295','505,185 490,195 480,212 478,235',
@@ -463,7 +490,7 @@ function markings(){
    // правая часть
    '478,425 478,615','542,336 542,358 860,361 890,375 903,395 906,420 906,610 895,635 870,646 500,647',
    '545,310 925,310','542,310 542,336'])path(P_(t));
-  for(let y=135;y<240;y+=18)ln(47,y,47,y+9);
+  for(let y=131;y<235;y+=18)ln(43,y,43,y+9);
   for(const t of [
    '625,57 590,57','625,82 590,82','765,57 735,57','765,82 735,82',
    '520,199 548,199','715,199 745,199','715,221 745,221','520,221 545,221','528,221 528,229',
@@ -503,7 +530,7 @@ function buildStatic(){
   ln(515,68,630,68);ln(515,93,855,93);ln(505,185,855,185);
   for(let x=520;x<820;x+=26)ln(x,211,x+13,211);
   for(let x=555;x<925;x+=26)ln(x,333,x+13,333);
-  ln(40,361,413,361);ln(34,648,915,648);ln(45,110,45,215);
+  ln(40,361,413,361);ln(34,648,915,648);
   markings();
   // зебры, ж/д пути
   zebra(480,45,508,93,true);zebra(452,303,498,332);zebra(422,338,450,382,true);zebra(505,335,533,382,true);zebra(455,387,500,415);
@@ -525,10 +552,26 @@ function buildStatic(){
   for(let y=3;y<H;y+=8){tree(-4,y);tree(W+4,y)}
 }
 buildStatic();
+// буквы на асфальте: отрезки на сетке 2×4; dir=-1 читается при движении на запад, 1 — на восток
+function roadText(word,cx,cy,dir){
+  const G={'С':[[2,4,0,4],[0,4,0,0],[0,0,2,0]],'Т':[[0,4,2,4],[1,4,1,0]],'А':[[0,0,1,4],[1,4,2,0],[.5,2,1.5,2]],
+    'Р':[[0,0,0,4],[0,4,2,4],[2,4,2,2],[2,2,0,2]],'Ф':[[1,0,1,4],[0,3,2,3],[0,3,0,1.5],[0,1.5,2,1.5],[2,1.5,2,3]],
+    'И':[[0,4,0,0],[0,0,2,4],[2,4,2,0]],'Н':[[0,0,0,4],[2,0,2,4],[0,2,2,2]],'Ш':[[0,4,0,0],[1,4,1,0],[2,4,2,0],[0,0,2,0]]};
+  [...word].forEach((ch,n)=>{for(const [a,b,c,d] of G[ch]){
+    const at=(u,v)=>[cx+dir*(v-2)*5,cy+dir*(n*9+u*3.2-(word.length*9-2.6)/2)];
+    ln(...at(a,b),...at(c,d),'#e8e8e8',.14,.06)}});
+}
+roadText('СТАРТ',668,69,-1);roadText('ФИНИШ',806,211,1);
+for(const [len,fix,alongX] of [[W,-2.4,true],[W,H+2.4,true],[H,-2.4,false],[H,W+2.4,false]]){
+  const at=(t,d,h1,h2,half,col)=>alongX?block(world,t-half,t+half,h1,h2,fix-d,fix+d,col):block(world,fix-d,fix+d,h1,h2,t-half,t+half,col);
+  for(let t=0;t<=len;t+=2.5)at(t,.05,0,1.3,.05,'#2b3138');
+  for(const h of [.5,1.2])at(len/2,.03,h,h+.06,len/2,'#3a424b');
+  for(let t=10;t<len;t+=22){at(t,.1,0,7,.1,'#5d656e');at(t,.3,7,7.25,.3,'#d9dee3')}
+}
 const sbuf=gl.createBuffer(),dbuf=gl.createBuffer(),scount=V.length/6;
 gl.bindBuffer(gl.ARRAY_BUFFER,sbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
 function bind(b){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aC,3,gl.FLOAT,false,24,12)}
-const CAMS=['Из салона','Сзади','Сверху'];let cam=0,look=0;
+const CAMS=['Из салона','Сзади','Сверху'];let cam=1,look=0;
 $('cam').onclick=()=>{cam=(cam+1)%3;say(CAMS[cam],1)};
 let drag=null;
 gv.onpointerdown=e=>{drag=rotated?e.clientY:e.clientX;gv.setPointerCapture(e.pointerId)};
@@ -547,10 +590,42 @@ function matrix(eye,to,asp,zoom){
   return new Float32Array(m);
 }
 const LIGHTS=[[440,292]];
+// белый седан без марки: кузов из сечений, круглые колёса, тень
+let spin=0;
+function wheel(C,l,side,turn){
+  const c=Math.cos(turn),n=Math.sin(turn),out=Math.sign(side),R=.33,face=HW+.004;
+  const P=(a,r,d)=>{const x=Math.cos(a)*r,z=out*d-side;return C(l+x*c-z*n,R+Math.sin(a)*r,side+x*n+z*c)};
+  for(let k=0;k<16;k++){const a=k*Math.PI/8-spin,b=(k+1)*Math.PI/8-spin,inner=Math.abs(side)-.13;
+    quad(P(a,R,inner),P(b,R,inner),P(b,R,face),P(a,R,face),'#17181a',.9);
+    tri(P(0,0,face),P(a,R,face),P(b,R,face),'#17181a');
+    tri(P(0,0,face+.006),P(a,.2,face+.006),P(b,.2,face+.006),k%4<2?'#d8dde2':'#3b4046')}
+}
+function sedan(C){
+  const L=FRONT+REAR,X_=t=>-REAR+t*L,paint='#f1f3f5',glass='#22303d';
+  quad(C(-REAR-.12,.07,-HW-.14),C(FRONT+.12,.07,-HW-.14),C(FRONT+.12,.07,HW+.14),C(-REAR-.12,.07,HW+.14),'#22252a');
+  // [положение, низ, верх, ширина]
+  const B=[[0,.44,.93,.86],[.05,.32,1.02,.96],[.2,.3,1.05,1],[.5,.3,1.02,1],[.72,.3,.98,1],[.92,.3,.83,.96],[1,.44,.68,.84]];
+  const ring=([t,lo,hi,w])=>{const x=X_(t),W2=w*HW;return[[x,lo,-W2*.92],[x,.66,-W2],[x,hi,-W2*.93],[x,hi+.03,0],[x,hi,W2*.93],[x,.66,W2],[x,lo,W2*.92]].map(p=>C(...p))};
+  const R=B.map(ring),K=[.66,.86,1,.97,.8,.6];
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<6;j++)quad(R[i][j],R[i+1][j],R[i+1][j+1],R[i][j+1],paint,K[j]);
+  for(const r of [R[0],R[R.length-1]])for(let j=1;j<6;j++)tri(r[0],r[j],r[j+1],paint,.82);
+  // салон: [положение, высота, полуширина]
+  const G=[[.17,1.05,.9],[.33,1.46,.72],[.42,1.514,.73],[.57,1.46,.72],[.74,.97,.9]];
+  for(let i=0;i<4;i++){const [t,h,w]=G[i],[u,g,v]=G[i+1],roof=i===1||i===2;
+    quad(C(X_(t),h,-w*HW),C(X_(u),g,-v*HW),C(X_(u),g,v*HW),C(X_(t),h,w*HW),roof?paint:glass,roof?1:1.15);
+    for(const d of [-1,1])quad(C(X_(t),1,d*.92*HW),C(X_(u),.96,d*.92*HW),C(X_(u),g,d*v*HW),C(X_(t),h,d*w*HW),glass,d<0?1:.8)}
+  for(const d of [-1,1]){
+    block(C,X_(.425),X_(.445),1,1.47,d*.8*HW-.02,d*.8*HW+.02,'#15181c');       // стойка
+    block(C,X_(.7),X_(.74),.98,1.14,d*HW-.02,d*HW+.14*d+.02,paint);             // боковое зеркало
+    block(C,FRONT-.02,FRONT+.015,.55,.7,d*.35-.17,d*.35+.17,'#fff6cc');          // фары
+    block(C,-REAR-.02,-REAR+.02,.68,.86,d*.38-.17,d*.38+.17,input.brake?'#ff2a20':car.gear<0?'#ffffff':'#99121a'); // фонари
+  }
+  block(C,FRONT-.02,FRONT+.012,.46,.58,-.28,.28,'#15181c');block(C,-REAR-.025,-REAR,.52,.66,-.26,.26,'#ffffff');
+}
 function draw(){
   const r={width:gv.offsetWidth,height:gv.offsetHeight},q=Math.min(2,devicePixelRatio||1);
   if(gv.width!==Math.round(r.width*q)||gv.height!==Math.round(r.height*q)){gv.width=Math.round(r.width*q);gv.height=Math.round(r.height*q)}
-  gl.viewport(0,0,gv.width,gv.height);gl.clearColor(.62,.76,.9,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.viewport(0,0,gv.width,gv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   $('lamp').classList.toggle('hidden',!(car&&alarm));
   if(!car)return;
   V=[];
@@ -564,20 +639,16 @@ function draw(){
   // машина с учётом наклона
   const h0=hz(car.x,car.y),hf=hz(car.x+Math.cos(car.a)*WB,car.y+Math.sin(car.a)*WB),pitch=(hf-h0)/WB,ca=Math.cos(car.a),sa=Math.sin(car.a);
   const C=(l,h,s)=>[car.x+l*ca-s*sa,h0+pitch*l+h,car.y+l*sa+s*ca];
-  for(const [l,side] of [[0,-TRACK],[0,TRACK],[WB,-TRACK],[WB,TRACK]]){
-    const d=l?input.steer*.62:0,c=Math.cos(d),n=Math.sin(d);
-    block((x,h,z)=>C(l+x*c-z*n,h,side+x*n+z*c),-.33,.33,0,.64,-.13,.13,'#141414')}
+  for(const [l,side] of [[0,-TRACK],[0,TRACK],[WB,-TRACK],[WB,TRACK]])wheel(C,l,side,l?input.steer*.62:0);
   const on=blink&&Date.now()%700<400;
-  const lamps=()=>{for(const s of [-1,1])if(on&&(blink==='haz'||(blink==='left')===(s<0)))for(const l of [-REAR-.03,FRONT-.12])block(C,l,l+.15,.6,.82,s*HW-.14,s*HW+.02,'#ffb000')};
+  // поворотники лежат на торцах кузова и не выступают по бокам
+  const lamps=()=>{for(const s of [-1,1])if(on&&(blink==='haz'||(blink==='left')===(s<0)))
+    for(const [l,h1,h2] of [[-REAR-.022,.69,.86],[FRONT-.008,.55,.68]])block(C,l,l+.03,h1,h2,s*.7*HW-.08,s*.7*HW+.08,'#ffb000')};
   if(cam===0){ // салон: капот, стойки, панель, руль
-    block(C,2.35,FRONT,.55,.9,-.86,.86,'#2e86de');block(C,-REAR,-.25,.55,.95,-.86,.86,'#2e86de');
-    for(const s of [-.86,.8]){block(C,-.25,2.35,.4,.82,s,s+.06,'#1d4f80');block(C,2.0,2.05,.82,1.85,s+.02,s+.05,'#20242a')}
+    block(C,2.35,FRONT,.55,.9,-.86,.86,'#eceff2');block(C,-REAR,-.25,.55,.95,-.86,.86,'#eceff2');
+    for(const s of [-.86,.8]){block(C,-.25,2.35,.4,.82,s,s+.06,'#c3c9d0');block(C,2.0,2.05,.82,1.85,s+.02,s+.05,'#20242a')}
     block(C,1.85,2.35,.78,.9,-.82,.82,'#1b1f25');block(C,-.25,2.05,1.86,1.9,-.86,.86,'#20242a');
-  }else{
-    block(C,-REAR,FRONT,.3,.9,-HW+.04,HW-.04,'#2e86de');block(C,.2,2.1,.9,1.45,-.78,.78,'#16466f');block(C,.25,2.05,1.45,1.52,-.8,.8,'#2e86de');
-    for(const s of [-.65,.35]){block(C,FRONT,FRONT+.02,.6,.8,s,s+.3,'#ffffff');block(C,-REAR-.02,-REAR,.6,.8,s,s+.3,input.brake?'#ff2020':car.gear<0?'#ffffff':'#801010')}
-    for(const s of [-1.05,.89])block(C,2.05,2.2,.92,1.1,s,s+.16,'#16466f');
-  }
+  }else sedan(C);
   lamps();
   let eye,to;
   if(cam===0){const ang=look,l=1.05,s=-.38;
@@ -586,7 +657,7 @@ function draw(){
     eye=[cx-Math.cos(a)*7.5,h+4.4,cy-Math.sin(a)*7.5];to=[cx+Math.cos(a)*2,h+.5,cy+Math.sin(a)*2]}
   else{const c=pt(1.3,0);eye=[c.x,26,c.y+9];to=[c.x,0,c.y-.5]}
   gl.bindBuffer(gl.ARRAY_BUFFER,dbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);
-  const scene=m=>{gl.uniformMatrix4fv(um,false,m);bind(sbuf);gl.drawArrays(gl.TRIANGLES,0,scount);bind(dbuf);gl.drawArrays(gl.TRIANGLES,0,V.length/6)};
+  const scene=m=>{gl.uniformMatrix4fv(um,false,m);gl.uniform1f(ug,1);bind(sbuf);gl.drawArrays(gl.TRIANGLES,0,scount);gl.uniform1f(ug,0);bind(dbuf);gl.drawArrays(gl.TRIANGLES,0,V.length/6)};
   const covered=.15; // педали и руль по углам, поэтому камеру поднимаем лишь немного
   const mm=matrix(eye,to,gv.width/(gv.height*(1-covered*.5)));
   for(const c of [0,4,8,12])mm[c+1]+=covered*.8*mm[c+3];
@@ -601,7 +672,7 @@ function draw(){
     const {box:[x,y,w,h],at,to}=MIRRORS[k];el.style.display=show?'':'none';if(!show)return;
     const vis=1-covered;el.style.cssText='left:'+x*100+'%;top:'+y*vis*130+'%;width:'+w*100+'%;height:'+h*vis*130+'%';
     const px=Math.round(x*W_),pw=Math.round(w*W_),ph=Math.round(h*vis*1.3*H_),py=H_-Math.round(y*vis*1.3*H_)-ph;
-    gl.viewport(px,py,pw,ph);gl.enable(gl.SCISSOR_TEST);gl.scissor(px,py,pw,ph);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.viewport(px,py,pw,ph);gl.enable(gl.SCISSOR_TEST);gl.scissor(px,py,pw,ph);gl.clearColor(.72,.82,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const m=matrix(C(...at),C(...to),pw/ph,2);
     for(const n of [0,4,8,12])m[n]=-m[n]; // отражение слева направо
     scene(m);gl.disable(gl.SCISSOR_TEST)});
@@ -609,14 +680,16 @@ function draw(){
   let near=null,best=12;const nose=pt(FRONT,0);
   for(const sg of SIGNS){const dx=sg.x-nose.x,dy=sg.y-nose.y,fwd=dx*ca+dy*sa,d=Math.hypot(dx,dy);if(d<best&&fwd>-1&&sg.fx*ca+sg.fy*sa>.7&&Math.abs(dy*ca-dx*sa)<5){best=d;near=sg.type}}
   $('near').classList.toggle('hidden',!near);if(near&&$('near').dataset.t!==near){$('near').dataset.t=near;$('near').src=PICS[near]}
-  $('speed').textContent=(car.gear<0?'R · ':'D · ')+Math.round(Math.abs(car.v)*3.6)+' км/ч'+(mode==='free'?'':' · '+Math.floor(st.t)+' с');
+  $('speed').innerHTML=Math.round(Math.abs(car.v)*3.6)+'<small>км/ч</small>';
+  const sec=Math.floor(st.t);$('timer').textContent=mode==='free'?'':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  $('view').classList.toggle('cab',cam===0);
   drawMap();
 }
 
 /* ---------- мини-карта ---------- */
 const cv=$('map'),g=cv.getContext('2d');
 const base=document.createElement('canvas');base.width=908;base.height=628;
-{const b=base.getContext('2d');b.scale(10,10);b.fillStyle='#50555d';b.fillRect(0,0,W,H);
+{const b=base.getContext('2d');b.scale(S,S);b.fillStyle='#50555d';b.fillRect(0,0,W,H);
  const poly=(p,c)=>{b.fillStyle=c;b.beginPath();p.forEach(([x,y],k)=>k?b.lineTo(x,y):b.moveTo(x,y));b.fill()};
 GRASS.forEach(p=>poly(p,'#4f7f35'));CONCRETE.forEach(p=>poly(p,'#b4b1aa'));
  for(const f of FLAT){
@@ -739,6 +812,8 @@ function flashIcons(){
 }
 let last=performance.now(),acc=0;
 (function loop(now){acc+=Math.min(.1,((now||last)-last)/1000);last=now||last;while(acc>=DT){step();acc-=DT}draw();turnWheel();flashIcons();sound();requestAnimationFrame(loop)})(last);
+if(isPC){document.body.classList.add('pc');
+  for(const [id,k] of Object.entries({left:'Q',right:'E',haz:'F',belt:'B',gear:'R',hand:'Пробел',horn:'H',mute:'M',exit:'Esc',cam:'C'}))$(id).dataset.k=k}
 menu();
 </script>
 </body>
