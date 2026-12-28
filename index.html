@@ -764,8 +764,10 @@ function carBuffers(){
       for(let v=0;v<18;v+=6){const p=a.subarray(k+v,k+v+6);
         out.push(p[0]+(front?.03:-.03),p[1],p[2]+side*.015,1,.69,0)}} // цвет без теней: лампа светится
     return new Float32Array(out)};
-  const cab=(k,col)=>mesh(CAB[k],col);
-  CARBUF.cab=make([mesh(B.paint,'#f1f3f5'),cab('frame','#24282d'),cab('panel','#32373e'),cab('panel2','#1c1f23'),cab('trim','#9aa2ab'),cab('seat','#3d414a')]);
+  // приподнимаем всё, что выше глаз водителя, чтобы крыша и козырьки не закрывали светофор
+  const lift=a=>{for(let k=1;k<a.length;k+=6)if(a[k]>EYE[1])a[k]=EYE[1]+(a[k]-EYE[1])*LIFT;return a};
+  const cab=(k,col)=>lift(mesh(CAB[k],col));
+  CARBUF.cab=make([lift(mesh(B.paint,'#f1f3f5')),cab('frame','#24282d'),cab('panel','#32373e'),cab('panel2','#1c1f23'),cab('trim','#9aa2ab'),cab('seat','#3d414a')]);
   CARBUF.rudder=make([cab('wheel','#383d46'),cab('wheelmark','#4a505a')]);
   CARBUF.turn={};
   for(const [name,side] of [['left',-1],['right',1]])CARBUF.turn[name]=make([part(B.head,side,true),part(B.tail,side,false)]);
@@ -849,6 +851,7 @@ function drawDash(){
 }
 // прямоугольник, развёрнутый лицом к водителю (в координатах машины: вперёд, вверх, вправо)
 const EYE=[1.12,1.21,-.3];
+const LIFT=2; // во сколько раз выше стал верх салона
 function facing(p,w,h,shift=0){
   const nv=a=>{const d=Math.hypot(...a);return a.map(v=>v/d)},n=nv(EYE.map((v,k)=>v-p[k])),
    r=nv([-n[2],0,n[0]]).map(v=>-v),u=[r[1]*n[2]-r[2]*n[1],r[2]*n[0]-r[0]*n[2],r[0]*n[1]-r[1]*n[0]];
@@ -883,7 +886,7 @@ function drawSigns(vp){
 }
 /* ---------- зеркала: отражение видно прямо на стекле зеркала ---------- */
 const MIRRORS=[ // p — центр стекла; eye/to — куда «смотрит» отражение
-  {p:[1.62,1.285,.02],w:.25,h:.085,eye:[-1.15,1.3,0],to:[-9,.6,0],zoom:3,cab:false},
+  {p:[1.62,1.36,.02],w:.25,h:.085,eye:[-1.15,1.3,0],to:[-9,.6,0],zoom:3,cab:false},
   {side:-1,eye:[2.0,1.15,-1.08],to:[-4,0,-2.3],zoom:2.3,cab:false},
   {side:1,eye:[2.0,1.15,1.08],to:[-4,0,2.3],zoom:2.3,cab:false}];
 // контур стекла внутри корпуса: [вбок от оси машины, высота]; корпус наклонён, поэтому x зависит от z
