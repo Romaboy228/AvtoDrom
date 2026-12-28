@@ -109,13 +109,34 @@ body.rot{transform:translateX(var(--h)) rotate(90deg)}
 .incab #ctl .row{gap:3px}.incab #ctl .row:nth-child(1){margin-right:3px}
 .pc .incab #ctl .row,.incab.pc #ctl .row{gap:8px}
 .incab #speed{display:none}
+#sig{position:absolute;left:66px;top:24%;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:12px;background:#111;border:2px solid #fff8;pointer-events:none}
+#sig i{width:22px;height:22px;border-radius:50%;background:#333}
+#sig[data-c=red] i:nth-child(1){background:#ff2a20;box-shadow:0 0 12px #ff2a20}
+#sig[data-c=yellow] i:nth-child(2){background:#ffd000;box-shadow:0 0 12px #ffd000}
+#sig[data-c=green] i:nth-child(3){background:#22ff55;box-shadow:0 0 12px #22ff55}
+/* ---------- игра на весь экран: верхней полосы нет, картинка заходит под вырезы ---------- */
+body{padding:0}
+#top{display:contents}#title{display:none}
+#hint{position:absolute;z-index:2;left:50%;top:calc(52px + var(--st,0px));transform:translateX(-50%);width:max-content;max-width:62%;min-height:0;padding:7px 14px;border-radius:12px;background:#000b;color:#ffd75e;font-size:12px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;visibility:hidden}
+#hint.show{animation:hint 8s forwards}
+@keyframes hint{0%,85%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+#score{position:absolute;z-index:2;right:calc(6px + var(--sr,0px));top:calc(72px + var(--st,0px));padding:2px 9px;border-radius:20px;background:#0008;font:700 13px system-ui;pointer-events:none}
+#score:empty{display:none}
+#ctl{padding:0 calc(8px + var(--sr,0px)) calc(6px + var(--sb,0px)) calc(8px + var(--sl,0px))}
+#cam{left:calc(4px + var(--sl,0px));top:calc(4px + var(--st,0px))}
+#map{right:calc(6px + var(--sr,0px));top:calc(4px + var(--st,0px));pointer-events:auto}
+#speed{left:calc(56px + var(--sl,0px));top:calc(10px + var(--st,0px))}
+.pc #speed{left:auto;top:auto}
+#timer{top:calc(6px + var(--st,0px))}.cab #timer{left:calc(130px + var(--sl,0px));top:calc(4px + var(--st,0px))}
+#sig{left:calc(66px + var(--sl,0px))}
+#lamp{right:calc(104px + var(--sr,0px))}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="top"><span id="title"></span><span id="score"></span></div>
  <div id="hint"></div>
- <div id="view"><canvas id="c"></canvas><img id="near" class="hidden" alt="Знак впереди"><canvas id="map"></canvas><button id="cam" aria-label="Камера"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><div id="speed"></div><div id="timer"></div><div id="lamp" class="hidden"></div><div id="msg"></div></div>
+ <div id="view"><canvas id="c"></canvas><img id="near" class="hidden" alt="Знак впереди"><div id="sig" class="hidden" role="img" aria-label="Сигнал светофора"><i></i><i></i><i></i></div><canvas id="map"></canvas><button id="cam" aria-label="Камера"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><div id="speed"></div><div id="timer"></div><div id="lamp" class="hidden"></div><div id="msg"></div></div>
  <div id="ctl">
   <div class="row"><button id="left" aria-label="Левый поворотник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l8-8v5h10v6H11v5z" fill="currentColor"/></svg></button><button id="haz" aria-label="Аварийка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20zM12 9l-5 8h10z"/></svg></button><button id="right" aria-label="Правый поворотник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12l-8-8v5H3v6h10v5z" fill="currentColor"/></svg></button></div>
   <div class="row"><button id="belt" aria-label="Ремень"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="5" r="2.5"/><path d="M5 21v-7a5 5 0 0 1 10 0v7M17 6L6 19M13 17h5"/></svg></button><button id="gear" aria-label="Передача">D</button><button id="hand" aria-label="Ручник"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M10 16V8h2.5a2.3 2.3 0 0 1 0 4.6H10M3 6a11 11 0 0 0 0 12M21 6a11 11 0 0 1 0 12"/></svg></button><button id="horn" aria-label="Сигнал"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9v6M2 12h4c5 0 8-2 11-6v12c-3-4-6-6-11-6M20 9l2-1M20 12h3M20 15l2 1"/></svg></button><button id="mute" aria-label="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="snd" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="exit" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
@@ -154,7 +175,7 @@ if(tg&&tg.onEvent)for(const e of ['viewportChanged','safeAreaChanged','contentSa
 function fullScreen(){
   if(tg&&tg.platform&&tg.platform!=='unknown'&&tg.requestFullscreen&&tg.isVersionAtLeast('8.0')){
     if(!tg.isFullscreen)try{tg.requestFullscreen()}catch(e){}
-  }else if(isPC&&!document.fullscreenElement){ // обычный браузер: разрешено только после клика
+  }else if(!document.fullscreenElement){ // обычный браузер: разрешено только после клика
     const r=document.documentElement.requestFullscreen;if(r)r.call(document.documentElement).catch(()=>{})
   }
 }
@@ -319,19 +340,23 @@ function speak(n){
 /* ---------- Ход игры ---------- */
 function begin(n){i=n;st={t:0};used=new Set();light=null;alarm=false;if(EX[n].init)EX[n].init();
   $('title').textContent=(mode==='free'?'Свободная езда':(n+1)+'. '+EX[n].name);
-  $('hint').textContent=mode==='free'?'Ездите по всему автодрому: змейки, карманы, горка. Не заезжайте на траву.':EX[n].hint;ui();
+  $('hint').textContent=mode==='free'?'Ездите по всему автодрому: змейки, карманы, горка. Не заезжайте на траву.':EX[n].hint;
+  $('hint').textContent=$('title').textContent+'. '+$('hint').textContent;showHint();ui();
   if(mode==='free')hush();else speak(n)}
 function spawn(s){car={x:X(s[0]),y:Y(s[1]),a:s[2],v:0,gear:1,belt:car?car.belt:false};
   // точка задаёт середину машины
   car.x-=Math.cos(car.a)*1.3;car.y-=Math.sin(car.a)*1.3;
   blink=null;input.gas=input.brake=input.hand=false;input.steer=0;onGrass=false;onLine=false;armed=null}
-function go(m,n){keys.clear();if(document.activeElement)document.activeElement.blur();if(isPC){fullScreen();window.focus()}mode=m;total=0;pen=[];car=null;spawn(EX[n].spawn);begin(n);run=true;$('menu').classList.add('hidden');$('msg').innerHTML=''}
+function go(m,n){keys.clear();if(document.activeElement)document.activeElement.blur();fullScreen();if(isPC)window.focus();mode=m;total=0;pen=[];car=null;spawn(EX[n].spawn);begin(n);run=true;$('menu').classList.add('hidden');$('msg').innerHTML=''}
 function add(p,key,text){
   if(!run||mode==='free'||used.has(key))return;used.add(key);total+=p;pen.push([p,EX[i].name+': '+text]);say('+'+p+' · '+text);ui();
   if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('heavy');
   if(total>=100)end(); // 100 штрафных баллов — игра окончена
 }
 function say(t,good){if(good){beep(660,.12,'sine',.2);beep(990,.2,'sine',.2,.12)}else{beep(220,.18,'square',.15);beep(165,.3,'square',.15,.16)}const d=document.createElement('div'),b=document.createElement('br');d.textContent=t;if(good)d.style.background='#1e8449ee';$('msg').append(d,b);setTimeout(()=>{d.remove();b.remove()},3000)}
+// задание показывается поверх игры несколько секунд; нажатие на мини-карту показывает снова
+function showHint(){const h=$('hint');h.classList.remove('show');void h.offsetWidth;h.classList.add('show')}
+$('map').onclick=showHint;
 function ui(){$('score').textContent=mode==='free'?'':'Штраф: '+total;
   $('gear').textContent=car.gear>0?'D':'R';
   $('belt').classList.toggle('on',car.belt);$('hand').classList.toggle('on',input.hand);
@@ -382,6 +407,11 @@ function signal(northSouth){
 // стоп-линии [ось, позиция, от, до, направление движения, север-юг]
 const STOPS=[['y',295,442,478,1,true],['y',421,478,505,-1,true],['x',413,363,385,1,false],['x',542,310,336,-1,false]];
 // колесо задело бордюр: половина ширины бордюра 0,16 м + часть шины
+// сигнал, к стоп-линии которого подъезжает машина (ближе 22 м), или null
+function signalAhead(){const p=bumper(),ca=Math.cos(car.a),sa=Math.sin(car.a);
+  for(const [axis,at,from,to,dir,ns] of STOPS){const y=axis==='y',d=((y?Y(at):X(at))-p[axis])*dir,o=y?p.x:p.y,lo=(y?X(from):Y(from))-1.5,hi=(y?X(to):Y(to))+1.5;
+    if((y?sa:ca)*dir>.7&&d>-1&&d<22&&o>lo&&o<hi)return signal(ns)}
+  return null}
 function onCurb(p){return CURBS.some(([x1,y1,x2,y2])=>{const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((p.x-x1)*dx+(p.y-y1)*dy)/(dx*dx+dy*dy)));
   return Math.hypot(p.x-x1-dx*t,p.y-y1-dy*t)<.24})}
 function step(){
@@ -556,8 +586,9 @@ const TL_MODEL={"body":"7gAGC4UA7gDsCoIAOwHsCoIA7gAGC4UAOwHsCoIAYQEGC4UA7gDsCoIA
 // треугольники модели светофора (координаты в миллиметрах)
 const TLM={};
 for(const k in TL_MODEL){const b=atob(TL_MODEL[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);TLM[k]=Array.from(new Int16Array(u.buffer),v=>v/1000)}
+const TLK=1.3; // светофоры крупнее, чтобы их было видно издалека
 function lightPart(name,x,y,col,grow,shade){const a=TLM[name];
-  for(let i=0;i<a.length;i+=9){const p=[0,3,6].map(j=>[x+a[i+j]*grow,a[i+j+1],y+a[i+j+2]*grow]);
+  for(let i=0;i<a.length;i+=9){const p=[0,3,6].map(j=>[x+a[i+j]*grow,a[i+j+1]*(grow>1.1?TLK:1),y+a[i+j+2]*grow]);
     let k=1;if(shade){const u=p[1].map((v,j)=>v-p[0][j]),w=p[2].map((v,j)=>v-p[0][j]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;k=.82+.3*Math.abs(n[1])/l+.22*Math.abs(n[0])/l}
     tri(p[0],p[1],p[2],col,k)}}
 const FLAT=[];
@@ -650,8 +681,8 @@ function buildStatic(){
     ['park',609,402,So],['park',530,240,E],['finish',832,243,E],
     ['turns',168,405,So],['turns',277,399,So],['yield',668,440,No],['yield',830,440,No]])sign(...t);
   // светофоры: корпус и потухшие линзы
-  for(const [px,py] of LIGHTS){const x=X(px),y=Y(py);lightPart('body',x,y,'#2b2e38',1,true);lightPart('pole',x,y,'#4d505c',1,true);
-    for(const d of [0,1]){lightPart('red'+d,x,y,'#4a1010',1);lightPart('yellow'+d,x,y,'#4a3c08',1);lightPart('green'+d,x,y,'#0e3a1c',1)}}
+  for(const [px,py] of LIGHTS){const x=X(px),y=Y(py);lightPart('body',x,y,'#2b2e38',TLK,true);lightPart('pole',x,y,'#4d505c',TLK,true);
+    for(const d of [0,1]){lightPart('red'+d,x,y,'#4a1010',TLK);lightPart('yellow'+d,x,y,'#4a3c08',TLK);lightPart('green'+d,x,y,'#0e3a1c',TLK)}}
   // деревья
   for(let x=1;x<W;x+=8){tree(x,-4);tree(x,H+4)}
   for(let y=3;y<H;y+=8){tree(-4,y);tree(W+4,y)}
@@ -766,7 +797,7 @@ function carBuffers(){
     return new Float32Array(out)};
   // приподнимаем всё, что выше глаз водителя, чтобы крыша и козырьки не закрывали светофор
   const lift=a=>{for(let k=1;k<a.length;k+=6)if(a[k]>EYE[1])a[k]=EYE[1]+(a[k]-EYE[1])*LIFT;return a};
-  const cab=(k,col)=>lift(mesh(CAB[k],col));
+  const cab=(k,col)=>growRear(lift(mesh(CAB[k],col)));
   CARBUF.cab=make([lift(mesh(B.paint,'#f1f3f5')),cab('frame','#24282d'),cab('panel','#32373e'),cab('panel2','#1c1f23'),cab('trim','#9aa2ab'),cab('seat','#3d414a')]);
   CARBUF.rudder=make([cab('wheel','#383d46'),cab('wheelmark','#4a505a')]);
   CARBUF.turn={};
@@ -886,11 +917,21 @@ function drawSigns(vp){
 }
 /* ---------- зеркала: отражение видно прямо на стекле зеркала ---------- */
 const MIRRORS=[ // p — центр стекла; eye/to — куда «смотрит» отражение
-  {p:[1.62,1.36,.02],w:.25,h:.085,eye:[-1.15,1.3,0],to:[-9,.6,0],zoom:3,cab:false},
+  {eye:[-1.15,1.3,0],to:[-9,.6,0],zoom:3,cab:false},
   {side:-1,eye:[2.0,1.15,-1.08],to:[-4,0,-2.3],zoom:2.3,cab:false},
   {side:1,eye:[2.0,1.15,1.08],to:[-4,0,2.3],zoom:2.3,cab:false}];
 // контур стекла внутри корпуса: [вбок от оси машины, высота]; корпус наклонён, поэтому x зависит от z
 const GLASS=[[.738,.962],[.79,.946],[.915,.95],[.942,1.0],[.922,1.05],[.86,1.062],[.765,1.056],[.732,1.01]];
+// салонное зеркало модели увеличено, стекло — по его контуру
+const RM={c:[1.822,1.184,.006],k:1.7,box:[[1.79,1.93],[1.15,1.216],[-.075,.085]]};
+const rmGrow=p=>p.map((v,k)=>RM.c[k]+(v-RM.c[k])*RM.k);
+function growRear(a){ // треугольники по 6 чисел на вершину
+  for(let t=0;t<a.length;t+=18){let inside=true;
+    for(let v=0;v<18&&inside;v+=6)for(let k=0;k<3;k++){const x=a[t+v+k];if(x<RM.box[k][0]||x>RM.box[k][1]){inside=false;break}}
+    if(inside)for(let v=0;v<18;v+=6)a.set(rmGrow([a[t+v],a[t+v+1],a[t+v+2]]),t+v)}
+  return a}
+const REAR_GLASS=[[1.822,1.177,-.061],[1.826,1.166,-.044],[1.827,1.16,-.021],[1.828,1.156,.002],[1.829,1.158,.025],[1.828,1.164,.047],[1.825,1.17,.07],[1.822,1.192,.072],[1.821,1.204,.056],[1.821,1.208,.033],[1.821,1.213,.01],[1.82,1.21,-.013],[1.82,1.205,-.036],[1.82,1.2,-.058]]
+  .map(rmGrow).map(p=>[p[0]-.008,1.184+(p[1]-1.184)*.9,.006+(p[2]-.006)*.92]);
 const sideGlass=d=>GLASS.map(([z,y])=>[2.012-(z-.735)*.5,y,d*z]);
 function mirrors(vp,C,scene){
   const W_=gv.width,H_=gv.height;
@@ -899,8 +940,7 @@ function mirrors(vp,C,scene){
   gl.enable(gl.STENCIL_TEST);
   MIRRORS.forEach((M,k)=>{
     gl.stencilFunc(gl.ALWAYS,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
-    if(!M.side)fill(facing(M.p,M.w+.022,M.h+.022).map(p=>C(...p)),'#15181c'); // корпус салонного зеркала
-    const glass=(M.side?sideGlass(M.side):facing(M.p,M.w,M.h,.006)).map(p=>C(...p));
+    const glass=(M.side?sideGlass(M.side):REAR_GLASS).map(p=>C(...p));
     gl.stencilFunc(gl.ALWAYS,k+1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
     fill(glass,'#b8d1e8');
     // область стекла на экране
@@ -928,7 +968,7 @@ function draw(){
   V=[];
   LIGHTS.forEach(([px,py],k)=>{const x=X(px),y=Y(py),ns=signal(true),ew=signal(false);
     // горит только нужная линза: 0 — грани север-юг, 1 — запад-восток
-    for(const [d,on] of [[0,ns],[1,ew]])lightPart(on+d,x,y,{red:'#ff2a20',yellow:'#ffd000',green:'#22ff55'}[on],1.006)});
+    for(const [d,on] of [[0,ns],[1,ew]])lightPart(on+d,x,y,{red:'#ff2a20',yellow:'#ffd000',green:'#22ff55'}[on],TLK*1.006)});
   if(mode!=='free'){const [px,py]=EX[i].mark,x=X(px),y=Y(py),h=4+Math.sin(clock*4)*.3;
     block(world,x-.45,x+.45,h,h+.9,y-.45,y+.45,'#ffd23f');block(world,x-.18,x+.18,h-.8,h,y-.18,y+.18,'#ffd23f')}
   // машина с учётом наклона
@@ -950,6 +990,7 @@ function draw(){
   for(const c of [0,4,8,12])mm[c+1]+=covered*.8*mm[c+3];
   scene(mm,cam===0);
   if(cam===0)mirrors(mm,C,scene);
+  const sg_=signalAhead();$('sig').classList.toggle('hidden',!sg_);if(sg_)$('sig').dataset.c=sg_;
   $('speed').innerHTML=Math.round(Math.abs(car.v)*3.6)+'<small>км/ч</small>';
   const sec=Math.floor(st.t);$('timer').textContent=mode==='free'?'':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
   $('view').classList.toggle('cab',cam===0);$('app').classList.toggle('incab',cam===0);
