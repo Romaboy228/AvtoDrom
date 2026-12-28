@@ -265,10 +265,6 @@ const EX=[
   if(st.crossed&&px<530&&blink==='left')add(5,'off','Поворотник не выключен за 10 м');
   if(px<530||(st.crossed&&px<615&&blink!=='left'))done();
  }},
-{name:'Пешеходный переход',spawn:[600,56,We],mark:[515,56],hint:'Проезжайте пешеходный переход.',
- tick(){const f=bumper(),px=f.x*S+OX;if(px>600||f.y>Y(100))return;
-  if(px<465)done();
- }},
 {name:'Подъём и спуск',spawn:[470,56,We],mark:[307,56],hint:'Остановитесь на горке перед линией СТОП, не дальше 2 м от неё. Ждите 3 с и тронитесь без отката (поможет ручник).',
  tick(){const px=bumper().x*S+OX;if(px>430||car.y>Y(100))return;
   if(!st.go){
@@ -335,7 +331,7 @@ const EX=[
  }}];
 
 /* ---------- Озвучка ---------- */
-// Если рядом с index.html есть voice/1.mp3 … voice/10.mp3, играют они; иначе — голос телефона
+// Если рядом с index.html есть voice2/1.mp3 … voice2/9.mp3, играют они; иначе — голос телефона
 const synth=window.speechSynthesis;
 let voiceSrc=null,voiceId=0,noVoice=false;
 function hush(){voiceId++;if(synth)synth.cancel();if(voiceSrc){voiceSrc.stop();voiceSrc=null}}
@@ -353,7 +349,7 @@ function speak(n){
     const v=synth.getVoices().find(v=>v.lang.startsWith('ru'));if(v)u.voice=v;
     synth.speak(u)};
   if(!ac||location.protocol==='file:')return tts();
-  fetch('voice/'+(n+1)+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))
+  fetch('voice2/'+(n+1)+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))
     .then(buf=>{if(id!==voiceId)return;voiceSrc=ac.createBufferSource();voiceSrc.buffer=buf;voiceSrc.connect(master);voiceSrc.start()}).catch(tts);
 }
 
@@ -411,7 +407,7 @@ function show(html,btns){const m=$('menu'),el=(tag,cls,parent)=>{const e=documen
 // пока игрок не начал, за меню виден сам автодром
 function backdrop(){if(car)return;mode='free';i=0;st={t:0};spawn(EX[0].spawn)}
 function menu(){hush();run=false;backdrop();
-  show('<h1>АВТОДРОМ <em>3D</em></h1><p>Площадка по вашей схеме, категория B (Казахстан). Экзамен: 10 упражнений одним маршрутом, сдан при 99 баллах и меньше. Цель отмечена жёлтым столбом и точкой на мини-карте.</p><p style="font-size:11px">Модель Chevrolet Cobalt LTZ: uzb_rx7, Sketchfab, CC BY 4.0, упрощена.</p>'+(isPC?'<p>Клавиши: W/S или ↑/↓ — газ и тормоз, A/D или ←/→ — руль, Q/E — поворотники, F — аварийка, B — ремень, R — передача, пробел — ручник, H — сигнал, C — камера, M — звук, Esc — меню.</p>':''),
+  show('<h1>АВТОДРОМ <em>3D</em></h1><p>Площадка по вашей схеме, категория B (Казахстан). Экзамен: 9 упражнений одним маршрутом, сдан при 99 баллах и меньше. Цель отмечена жёлтым столбом и точкой на мини-карте.</p><p style="font-size:11px">Модель Chevrolet Cobalt LTZ: uzb_rx7, Sketchfab, CC BY 4.0, упрощена.</p>'+(isPC?'<p>Клавиши: W/S или ↑/↓ — газ и тормоз, A/D или ←/→ — руль, Q/E — поворотники, F — аварийка, B — ремень, R — передача, пробел — ручник, H — сигнал, C — камера, M — звук, Esc — меню.</p>':''),
    [['Экзамен',()=>go('exam',0)],['Свободная езда',()=>go('free',0)],...EX.map((e,n)=>[(n+1)+'. '+e.name,()=>go('train',n)])])}
 
 // дуга поворота (квадратичная кривая), записанная в том же формате точек
@@ -433,7 +429,7 @@ const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
 const crosses=(p,q,a,b)=>side(p,q,a)*side(p,q,b)<0&&side(a,b,p)*side(a,b,q)<0;
 // цикл 26 с: пока одно направление едет, другое стоит; в упражнении 5 сигналом управляет само упражнение
 function signal(northSouth){
-  if(mode!=='free'&&i===4)return light||'red';
+  if(mode!=='free'&&i===3)return light||'red';
   const t=(clock+(northSouth?0:13))%26;
   return t<10?'green':t<13?'yellow':'red';
 }
@@ -477,7 +473,7 @@ function step(){
     return Math.hypot(q.x-a[0]-dx*t,q.y-a[1]-dy*t)<.14})); // полширины линии и шины
   if(touch&&!onLine){used.delete('ctl');add(20,'ctl','Касание контрольной линии');if(!run)return}
   onLine=touch;
-  if(mode!=='free'&&i!==4){const n=bumper();
+  if(mode!=='free'&&i!==3){const n=bumper();
     for(const [axis,at,from,to,dir,ns] of STOPS){
       const line=axis==='y'?Y(at):X(at),o=axis==='y'?'x':'y',lo=axis==='y'?X(from):Y(from),hi=axis==='y'?X(to):Y(to);
       if((nose0[axis]-line)*dir<0&&(n[axis]-line)*dir>=0&&n[o]>lo&&n[o]<hi&&signal(ns)!=='green'){
